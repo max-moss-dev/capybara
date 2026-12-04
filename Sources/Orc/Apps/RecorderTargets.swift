@@ -3,6 +3,83 @@ import AVFoundation
 import ScreenCaptureKit
 import SwiftUI
 
+/// The shape of the video: as captured, or cut (screen, area) or padded (window) to a ratio, centred.
+enum RecordRatio: String, CaseIterable, Identifiable {
+    case original, wide, tall, square
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .original: "Auto"
+        case .wide: "16:9"
+        case .tall: "9:16"
+        case .square: "1:1"
+        }
+    }
+
+    /// Width over height; nil keeps what was captured.
+    var value: CGFloat? {
+        switch self {
+        case .original: nil
+        case .wide: 16.0 / 9.0
+        case .tall: 9.0 / 16.0
+        case .square: 1
+        }
+    }
+
+    /// The biggest rectangle of this ratio that fits `rect`, centred in it (`rect` itself for Auto).
+    func fit(in rect: CGRect) -> CGRect {
+        guard let value, rect.width > 0, rect.height > 0 else { return rect }
+        var size = rect.size
+        if rect.width / rect.height > value { size.width = rect.height * value } else { size.height = rect.width / value }
+        // Whole, even points (rounded down, so the cut stays inside), centred.
+        size = CGSize(width: max(2, (size.width / 2).rounded(.down) * 2), height: max(2, (size.height / 2).rounded(.down) * 2))
+        return CGRect(x: (rect.midX - size.width / 2).rounded(), y: (rect.midY - size.height / 2).rounded(),
+                      width: size.width, height: size.height)
+    }
+}
+
+/// The video's size: as captured, or scaled so its longer side is 1920 (HD) or 3840 (4K) pixels.
+enum RecordQuality: String, CaseIterable, Identifiable {
+    case original, hd, uhd
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .original: "Original"
+        case .hd: "HD"
+        case .uhd: "4K"
+        }
+    }
+
+    var longSide: CGFloat? {
+        switch self {
+        case .original: nil
+        case .hd: 1920
+        case .uhd: 3840
+        }
+    }
+}
+
+/// Ratio and quality together: the pixel size of the video made from a source of `source` pixels.
+struct RecordFormat: Equatable {
+    var ratio: RecordRatio
+    var quality: RecordQuality
+
+    /// nil when the video keeps the size it is captured at.
+    func outputSize(source: CGSize, ratioApplied: Bool) -> CGSize? {
+        guard source.width > 0, source.height > 0 else { return nil }
+        // A window cannot be cut: its picture is fitted into the ratio instead, with bars.
+        let shape = ratio.value ?? source.width / source.height
+        let canvasRatio = ratioApplied ? source.width / source.height : shape
+        if quality == .original && (ratio == .original || ratioApplied) { return nil }
+        let longest = quality.longSide ?? max(source.width, source.height)
+        let width = canvasRatio >= 1 ? longest : longest * canvasRatio
+        let height = canvasRatio >= 1 ? longest / canvasRatio : longest
+        return CGSize(width: max(2, (width / 2).rounded() * 2), height: max(2, (height / 2).rounded() * 2))
+    }
+}
+
 /// What the recorder captures: the display under the pointer, one window, or an area dragged out on screen.
 enum RecordTarget: String, CaseIterable, Identifiable {
     case screen, window, area
@@ -174,16 +251,21 @@ final class WindowCapture: NSObject, SCStreamOutput, SCStreamDelegate, AVCapture
 
     init(file: URL) { self.file = file }
 
-    func start(_ window: SCWindow, microphone wantsSound: Bool) async throws {
+    func start(_ window: SCWindow, microphone wantsSound: Bool, format: RecordFormat = RecordFormat(ratio: .original, quality: .original)) async throws {
         let scale = NSScreen.screens.first { $0.frame.intersects(window.frame) }?.backingScaleFactor ?? 2
         let width = max(2, Int(window.frame.width * scale) / 2 * 2)
         let height = max(2, Int(window.frame.height * scale) / 2 * 2)
+        // The video's own size: the window's picture fitted into the ratio, with bars, at the quality asked.
+        let canvas = format.outputSize(source: CGSize(width: width, height: height), ratioApplied: false)
+        let videoWidth = canvas.map { Int($0.width) } ?? width
+        let videoHeight = canvas.map { Int($0.height) } ?? height
 
         let writer = try AVAssetWriter(outputURL: file, fileType: .mov)
         let video = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264,
-            AVVideoWidthKey: width,
-            AVVideoHeightKey: height,
+            AVVideoWidthKey: videoWidth,
+            AVVideoHeightKey: videoHeight,
+            AVVideoScalingModeKey: AVVideoScalingModeResizeAspect,
         ])
         video.expectsMediaDataInRealTime = true
         guard writer.canAdd(video) else { throw CaptureError("The recording could not be set up.") }

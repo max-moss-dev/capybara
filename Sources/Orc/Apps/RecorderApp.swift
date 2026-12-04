@@ -19,6 +19,13 @@ final class ScreenRecorder: NSObject, ObservableObject {
     @Published var target = RecordTarget(rawValue: UserDefaults.standard.string(forKey: "recorderTarget") ?? "") ?? .screen {
         didSet { UserDefaults.standard.set(target.rawValue, forKey: "recorderTarget") }
     }
+    @Published var ratio = RecordRatio(rawValue: UserDefaults.standard.string(forKey: "recorderRatio") ?? "") ?? .original {
+        didSet { UserDefaults.standard.set(ratio.rawValue, forKey: "recorderRatio") }
+    }
+    @Published var quality = RecordQuality(rawValue: UserDefaults.standard.string(forKey: "recorderQuality") ?? "") ?? .original {
+        didSet { UserDefaults.standard.set(quality.rawValue, forKey: "recorderQuality") }
+    }
+    var format: RecordFormat { RecordFormat(ratio: ratio, quality: quality) }
     /// What the running recording shows, for the notch: "Screen", "Area" or the window's name.
     private var subject = "Screen"
     private var windowCapture: WindowCapture?
@@ -82,7 +89,7 @@ final class ScreenRecorder: NSObject, ObservableObject {
         let picked = window.window
         let sound = microphone
         Task { @MainActor in
-            do { try await capture.start(picked, microphone: sound) } catch {
+            do { try await capture.start(picked, microphone: sound, format: format) } catch {
                 guard self.windowCapture === capture else { return }
                 self.windowCapture = nil
                 try? FileManager.default.removeItem(at: file)
@@ -97,6 +104,9 @@ final class ScreenRecorder: NSObject, ObservableObject {
     /// The whole display, or `crop` of it (points, origin at the display's bottom left).
     private func beginDisplay(_ screen: NSScreen, crop: CGRect?) {
         guard !recording else { return }
+        // The ratio cuts the display (or the dragged area) to its centre.
+        let isArea = crop != nil
+        let crop: CGRect? = ratio == .original ? crop : ratio.fit(in: crop ?? CGRect(origin: .zero, size: screen.frame.size))
         let display = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? CGMainDisplayID()
         let session = AVCaptureSession()
         let output = AVCaptureMovieFileOutput()
@@ -119,12 +129,20 @@ final class ScreenRecorder: NSObject, ObservableObject {
         }
         guard session.canAddOutput(output) else { problem = "The recording could not be set up."; return }
         session.addOutput(output)
+        // Scaled to the quality asked; the capture itself stays at the screen's own resolution.
+        let scale = screen.backingScaleFactor
+        let pixels = crop.map { CGSize(width: $0.width * scale, height: $0.height * scale) }
+            ?? CGSize(width: screen.frame.width * scale, height: screen.frame.height * scale)
+        if let size = format.outputSize(source: pixels, ratioApplied: true), let connection = output.connection(with: .video) {
+            output.setOutputSettings([AVVideoCodecKey: AVVideoCodecType.h264,
+                                      AVVideoWidthKey: Int(size.width), AVVideoHeightKey: Int(size.height)], for: connection)
+        }
         let file: URL
         do { file = try CaptureStore.shared.newFile("Screen", "mov") } catch { problem = error.localizedDescription; return }
         self.session = session
         self.output = output
         self.file = file
-        subject = crop == nil ? "Screen" : "Area"
+        subject = isArea ? "Area" : "Screen"
         since = Date()
         announce()
         queue.async { [weak self] in
@@ -421,6 +439,9 @@ struct RecordQuickMenu: View {
                 row(recorder.microphone ? "mic.fill" : "mic.slash", recorder.microphone ? "Mic on" : "Mic off") {
                     recorder.microphone.toggle()
                 }
+                Divider().overlay(IslandLamp.cream.opacity(0.12)).padding(.vertical, 2)
+                choices("Shape", RecordRatio.allCases, selected: recorder.ratio, title: \.title) { recorder.ratio = $0 }
+                choices("Size", RecordQuality.allCases, selected: recorder.quality, title: \.title) { recorder.quality = $0 }
             }
             if let problem = recorder.problem {
                 Text(problem).font(.system(size: 10.5)).foregroundStyle(Color(red: 1, green: 0.66, blue: 0.5))
@@ -428,10 +449,31 @@ struct RecordQuickMenu: View {
             }
         }
         .padding(6)
-        .frame(width: 230)
+        .frame(width: 262)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(white: 0.11)))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Self.red.opacity(0.35), lineWidth: 0.8))
         .shadow(color: .black.opacity(0.4), radius: 10, y: 4)
+    }
+
+    /// A label and a few options in a line; the current one is lit.
+    private func choices<Item: Identifiable & Equatable>(_ label: String, _ items: [Item], selected: Item,
+                                                         title: KeyPath<Item, String>, set: @escaping (Item) -> Void) -> some View {
+        HStack(spacing: 4) {
+            Text(label).font(.system(size: 11, weight: .medium)).foregroundStyle(IslandLamp.cream.opacity(0.55))
+                .frame(width: 38, alignment: .leading)
+            ForEach(items) { item in
+                let on = item == selected
+                Button { set(item) } label: {
+                    Text(item[keyPath: title]).font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(on ? Color.white : IslandLamp.cream.opacity(0.7))
+                        .frame(maxWidth: .infinity).frame(height: 22)
+                        .background(Capsule().fill(on ? Self.red.opacity(0.6) : IslandLamp.warm.opacity(0.08)))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain).focusable(false)
+            }
+        }
+        .padding(.horizontal, 6).padding(.vertical, 1)
     }
 
     private func begin(_ target: RecordTarget, _ start: () -> Void) {
