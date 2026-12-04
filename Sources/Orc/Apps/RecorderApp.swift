@@ -379,3 +379,102 @@ private struct RecordWindowRow: View {
         .help("Record \(window.label)")
     }
 }
+
+
+/// The dropdown under the notch's Record button: what to record, one click each; Window shows the windows to pick from.
+struct RecordQuickMenu: View {
+    @ObservedObject var service: IslandService
+    @ObservedObject var store: AppStore
+    @ObservedObject private var recorder = ScreenRecorder.shared
+    @State private var windows: [RecordableWindow] = []
+    @State private var pickingWindow = false
+    @State private var loading = false
+
+    private static let red = Color(red: 0.98, green: 0.30, blue: 0.38)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if pickingWindow {
+                row("chevron.left", "Windows") { pickingWindow = false }
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 2) {
+                        if windows.isEmpty {
+                            Text(loading ? "Looking for windows…" : "No windows to record.")
+                                .font(.system(size: 11)).foregroundStyle(IslandLamp.cream.opacity(0.55)).padding(8)
+                        }
+                        ForEach(windows.prefix(10)) { window in
+                            row("macwindow", window.label) {
+                                begin(.window) { recorder.start(window: window) }
+                            }
+                        }
+                    }
+                }
+                .frame(maxHeight: 130)
+            } else {
+                ForEach(RecordTarget.allCases) { target in
+                    row(target.icon, target.title) {
+                        if target == .window { pickingWindow = true; reload() }
+                        else { begin(target) { recorder.start() } }
+                    }
+                }
+                Divider().overlay(IslandLamp.cream.opacity(0.12)).padding(.vertical, 2)
+                row(recorder.microphone ? "mic.fill" : "mic.slash", recorder.microphone ? "Mic on" : "Mic off") {
+                    recorder.microphone.toggle()
+                }
+            }
+            if let problem = recorder.problem {
+                Text(problem).font(.system(size: 10.5)).foregroundStyle(Color(red: 1, green: 0.66, blue: 0.5))
+                    .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 8)
+            }
+        }
+        .padding(6)
+        .frame(width: 230)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(white: 0.11)))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Self.red.opacity(0.35), lineWidth: 0.8))
+        .shadow(color: .black.opacity(0.4), radius: 10, y: 4)
+    }
+
+    private func begin(_ target: RecordTarget, _ start: () -> Void) {
+        recorder.target = target
+        // Out of the way first, so neither the area picker nor the video has the island in it.
+        service.close(store: store)
+        start()
+    }
+
+    private func reload() {
+        loading = true
+        Task { @MainActor in
+            windows = await RecordableWindow.list()
+            loading = false
+        }
+    }
+
+    private func row(_ icon: String, _ title: String, action: @escaping () -> Void) -> some View {
+        RecordQuickRow(icon: icon, title: title, tint: Self.red, action: action)
+    }
+}
+
+private struct RecordQuickRow: View {
+    let icon: String
+    let title: String
+    let tint: Color
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 9) {
+                Image(systemName: icon).font(.system(size: 11.5, weight: .semibold)).frame(width: 16)
+                Text(title).font(.system(size: 12, weight: .medium)).lineLimit(1).truncationMode(.middle)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(hovering ? Color.white : IslandLamp.cream.opacity(0.82))
+            .padding(.horizontal, 9).frame(height: 28)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hovering ? tint.opacity(0.45) : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .onHover { hovering = $0 }
+    }
+}

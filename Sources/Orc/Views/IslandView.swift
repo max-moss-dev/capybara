@@ -95,6 +95,12 @@ struct IslandView: View {
                         .frame(width: size.width, height: max(0, contentHeight - IslandGeometry.grabberRoom), alignment: .top)
                         .transition(OrcMotion.arrive)
                     }
+                    if service.recordMenuOpen && phase == .open && !service.showingSettings {
+                        RecordQuickMenu(service: service, store: store)
+                            .padding(.top, 4).padding(.trailing, 12)
+                            .frame(width: size.width, height: contentHeight, alignment: .topTrailing)
+                            .transition(OrcMotion.arrive)
+                    }
                     if phase == .helipad, let pad = service.helipad {
                         IslandHelipadView(helipad: pad)
                             .frame(height: contentHeight)

@@ -91,6 +91,8 @@ struct IslandGeometry: Equatable {
     static let webPageVerticalInset: CGFloat = 8
     /// The settings view inside the open island.
     static let settingsHeight: CGFloat = 326
+    /// The Record choice: four rows, or a window list.
+    static let recordMenuHeight: CGFloat = 188
     /// The settings' "More" page grows the island to this width and page height (as far as the screen allows).
     static let moreSettingsWidth: CGFloat = 720
     static let moreSettingsHeight: CGFloat = 440

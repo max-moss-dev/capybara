@@ -281,6 +281,8 @@ final class IslandService: ObservableObject {
             if !showingSettings { settingsExpanded = false }
         }
     }
+    /// The Record button's choice (Screen, Window, Area, mic) is shown under it, over the page.
+    @Published var recordMenuOpen = false
     /// The settings' "More" page: the island grows wider and taller to hold every setting, instead of a separate window.
     @Published var settingsExpanded = false {
         didSet {
@@ -1354,17 +1356,20 @@ final class IslandService: ObservableObject {
         }
     }
 
-    /// One click (or the hotkey) on Recorder: a recording that runs is stopped; otherwise the island shows the choice of
-    /// what to record, each choice starting at once.
+    /// One click (or the hotkey) on Record: a recording that runs is stopped; otherwise the choice of what to record
+    /// drops down under the button, over the current page, each choice starting at once.
     func quickRecord(store: AppStore, pinned: Bool = false) {
         if ScreenRecorder.shared.recording { ScreenRecorder.shared.stop(); return }
-        guard let recorder = app(.recorder, in: store) else { return }
+        guard app(.recorder, in: store) != nil else { return }
         if !isOpen {
             setOpen(true, store: store)
             if pinned { setPinned(true, store: store) }
+            showingSettings = false
+            withAnimation(IslandMotion.swipe) { recordMenuOpen = true }
+            return
         }
         showingSettings = false
-        withAnimation(IslandMotion.swipe) { launch(recorder.id, store: store) }
+        withAnimation(IslandMotion.swipe) { recordMenuOpen.toggle() }
     }
 
     /// Hot key and the menu bar: open the island pinned (the pointer is elsewhere), or close it.
@@ -1534,7 +1539,9 @@ final class IslandService: ObservableObject {
             let body = min(geometry.availablePageHeight, IslandGeometry.moreSettingsHeight)
             return CGSize(width: width, height: geometry.headerHeight + body + IslandGeometry.grabberRoom)
         }
-        let requested = showingSettings ? IslandGeometry.settingsHeight : bodyHeight(for: displayedPage(in: store), in: store)
+        var requested = showingSettings ? IslandGeometry.settingsHeight : bodyHeight(for: displayedPage(in: store), in: store)
+        // Room for the Record choice under its button.
+        if recordMenuOpen && !showingSettings { requested = max(requested, IslandGeometry.recordMenuHeight) }
         let banner = openSessionBanner == nil ? 0 : IslandGeometry.bannerHeight
         let body = min(geometry.availablePageHeight, requested + banner)
         return CGSize(width: geometry.expandedWidth, height: geometry.headerHeight + body + IslandGeometry.grabberRoom)
@@ -1785,6 +1792,7 @@ final class IslandService: ObservableObject {
             if open, let page { select(page, store: store) }
             return
         }
+        recordMenuOpen = false
         if open {
             guard !isRevealing else { return }
             resetHoverLight()
