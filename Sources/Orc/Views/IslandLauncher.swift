@@ -151,6 +151,8 @@ struct IslandLauncherTile: View {
     @State private var hoverStart = Date()
 
     private var glyph: IslandAppGlyph { IslandAppGlyph(app: app) }
+    /// Still in the build but unfinished: marked until it is ready.
+    private var notReady: Bool { app.nativeApp == .tryOn || app.nativeApp == .artifacts }
 
     var body: some View {
         let glyph = glyph
@@ -187,6 +189,11 @@ struct IslandLauncherTile: View {
                 Text(app.name).font(.system(size: 10.5, weight: running ? .semibold : .medium))
                     .foregroundStyle(.white.opacity(hovering ? 1 : running ? 0.95 : 0.5)).lineLimit(1)
                     .animation(nil, value: hovering)
+                if notReady {
+                    Text("Not ready").font(.system(size: 8.5, weight: .semibold)).foregroundStyle(IslandLamp.glow.opacity(0.85))
+                        .padding(.horizontal, 5).padding(.vertical, 1)
+                        .background(Capsule().fill(IslandLamp.glow.opacity(0.16))).padding(.top, -3)
+                }
             }
             .frame(maxWidth: .infinity, minHeight: IslandGeometry.launcherTile)
             // A running app stands on a plate of its own colour; one that is not running is only its quiet mark.
@@ -202,7 +209,7 @@ struct IslandLauncherTile: View {
         }
         .buttonStyle(.plain)
         .focusable(false)
-        .help(unavailable ?? (badge > 0 ? "\(badge) new in \(app.name)" : running ? "\(app.name) is running" : "Open \(app.name)"))
+        .help(unavailable ?? (badge > 0 ? "\(badge) new in \(app.name)" : running ? "\(app.name) is running" : notReady ? "\(app.name) is not ready yet (experimental)" : "Open \(app.name)"))
         .accessibilityValue(running ? "Running" : "")
         .onHover { inside in
             if inside { hoverStart = Date() }
