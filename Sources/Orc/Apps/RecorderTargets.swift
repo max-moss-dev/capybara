@@ -168,27 +168,31 @@ enum FixedRatioRegion {
     }
 }
 
-/// A dimmed layer over one display to choose what to record. Free: drag out an area. With a ratio: a region of that shape
+/// A dimmed layer over one display to choose what to capture. Free: drag out an area. With a ratio: a region of that shape
 /// starts as large as it can be, in the middle; drag it (it clings to the middle and the edges, with guide lines) or
-/// pull a corner to resize it. Click or Return starts, Escape cancels. A bar on top changes shape, size and sound.
+/// pull a corner to resize it. Click or Return starts, Escape cancels. The choices (shape, size, Start) are in the notch,
+/// which stays above this layer.
 @MainActor
-final class AreaSelector {
+final class AreaSelector: ObservableObject {
     static let shared = AreaSelector()
 
     private var panel: NSPanel?
+    private var view: AreaSelectionView?
     private var done: ((CGRect?, NSScreen) -> Void)?
-    private var fullScreen: (() -> Void)?
     private var screenOfPanel: NSScreen?
+    /// A region is there to start (always for a fixed shape; after a drag for the free one).
+    @Published private(set) var hasRegion = false
 
-    /// Calls back with the area in the display's own coordinates (points, origin at its bottom left), or nil. `ratio` fixes
-    /// the shape (nil: free); `fullScreen` is for the bar's Screen button.
-    func select(on screen: NSScreen, ratio: CGFloat? = nil, fullScreen: (() -> Void)? = nil,
-                done: @escaping (CGRect?, NSScreen) -> Void) {
-        finish(nil)
+    var isActive: Bool { panel != nil }
+
+    /// Calls back with the area in the display's own coordinates (points, origin at its bottom left), or nil on Escape.
+    /// `ratio` fixes the shape (nil: free).
+    func select(on screen: NSScreen, ratio: CGFloat? = nil, done: @escaping (CGRect?, NSScreen) -> Void) {
+        cancel()
         self.done = done
-        self.fullScreen = fullScreen
         let panel = AreaPanel(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.level = .screenSaver
+        // Under the notch (mainMenu + 3) so its buttons stay reachable, over everything else.
+        panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 1)
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
@@ -196,21 +200,30 @@ final class AreaSelector {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         let view = AreaSelectionView(frame: NSRect(origin: .zero, size: screen.frame.size), ratio: ratio)
         view.finished = { [weak self] rect in self?.finish(rect) }
-        view.chose = { [weak self] in self?.finishFullScreen() }
+        view.changed = { [weak self] has in self?.hasRegion = has }
         panel.contentView = view
         panel.setFrame(screen.frame, display: true)
         self.panel = panel
-        NSApp.activate(ignoringOtherApps: true)
-        panel.makeKeyAndOrderFront(nil)
+        self.view = view
+        hasRegion = view.hasRegion
+        panel.orderFront(nil)
+        panel.makeKey()
         panel.makeFirstResponder(view)
         NSCursor.crosshair.push()
         screenOfPanel = screen
     }
 
-    private func finishFullScreen() {
-        let action = fullScreen
+    /// The shape changed in the notch: the region starts again in that shape.
+    func setRatio(_ ratio: CGFloat?) { view?.setRatio(ratio) }
+
+    /// The notch's Start: takes the region as it is.
+    func commit() { view?.commit() }
+
+    /// Closes the layer without an answer.
+    func cancel() {
+        guard panel != nil else { return }
+        done = nil
         finish(nil, silently: true)
-        action?()
     }
 
     private func finish(_ rect: CGRect?, silently: Bool = false) {
@@ -218,9 +231,10 @@ final class AreaSelector {
         NSCursor.pop()
         panel.orderOut(nil)
         self.panel = nil
+        view = nil
+        hasRegion = false
         let done = self.done
         self.done = nil
-        fullScreen = nil
         if !silently, let screen = screenOfPanel { done?(rect, screen) }
     }
 }
@@ -229,46 +243,10 @@ private final class AreaPanel: NSPanel {
     override var canBecomeKey: Bool { true }
 }
 
-/// The bar over the picker: shape, size and microphone, and a button for the whole screen.
-private struct AreaBar: View {
-    @ObservedObject var recorder = ScreenRecorder.shared
-    let reshape: () -> Void
-    let wholeScreen: () -> Void
-
-    private func chip(_ title: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(on ? Color.white : Color.white.opacity(0.7))
-                .padding(.horizontal, 10).frame(height: 24)
-                .background(Capsule().fill(on ? Color(red: 0.98, green: 0.30, blue: 0.38).opacity(0.85) : Color.white.opacity(0.1)))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-    }
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(RecordRatio.allCases) { item in
-                chip(item == .original ? "Free" : item.title, recorder.ratio == item) { recorder.ratio = item; reshape() }
-            }
-            Divider().frame(height: 16).overlay(Color.white.opacity(0.25))
-            ForEach(RecordQuality.allCases) { item in
-                chip(item.title, recorder.quality == item) { recorder.quality = item }
-            }
-            Divider().frame(height: 16).overlay(Color.white.opacity(0.25))
-            chip(recorder.microphone ? "Mic on" : "Mic off", recorder.microphone) { recorder.microphone.toggle() }
-            chip("Screen", false, wholeScreen)
-        }
-        .padding(8)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.black.opacity(0.78)))
-        .environment(\.colorScheme, .dark)
-    }
-}
-
 private final class AreaSelectionView: NSView {
     var finished: ((CGRect?) -> Void)?
-    /// The bar's Screen button.
-    var chose: (() -> Void)?
+    /// Whether a region is there to start.
+    var changed: ((Bool) -> Void)?
     private var start: NSPoint?
     private var current: NSPoint?
     private var ratio: CGFloat?
@@ -282,19 +260,11 @@ private final class AreaSelectionView: NSView {
     private var raw = NSRect.zero
     private var moved = false
     private var guides = Set<RegionGuide>()
-    private var bar: NSHostingView<AreaBar>?
 
     init(frame: NSRect, ratio: CGFloat?) {
         self.ratio = ratio
         super.init(frame: frame)
         reshape()
-        let hosting = NSHostingView(rootView: AreaBar(reshape: { [weak self] in self?.ratio = ScreenRecorder.shared.ratio.value; self?.reshape() },
-                                                      wholeScreen: { [weak self] in self?.chose?() }))
-        hosting.frame.size = hosting.fittingSize
-        hosting.frame.origin = NSPoint(x: (frame.width - hosting.frame.width) / 2, y: frame.height - hosting.frame.height - 56)
-        hosting.autoresizingMask = [.minXMargin, .maxXMargin, .minYMargin]
-        addSubview(hosting)
-        bar = hosting
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -308,6 +278,19 @@ private final class AreaSelectionView: NSView {
         if let ratio { region = FixedRatioRegion.largest(in: bounds, ratio: ratio) } else { region = nil }
         guides = region.map { FixedRatioRegion.guides(of: $0, in: bounds) } ?? []
         needsDisplay = true
+        changed?(hasRegion)
+    }
+
+    var hasRegion: Bool { ratio != nil && region != nil }
+
+    func setRatio(_ value: CGFloat?) {
+        ratio = value
+        reshape()
+    }
+
+    /// Starts with the region as it is (a fixed shape only; a free area starts by being dragged).
+    func commit() {
+        if ratio != nil, let region { finished?(region.integral) }
     }
 
     private var selection: NSRect? {
@@ -329,8 +312,8 @@ private final class AreaSelectionView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         NSColor.black.withAlphaComponent(0.35).setFill()
         bounds.fill()
-        let hint = (ratio == nil ? "Drag over the area to record · Esc cancels"
-                    : "Click or Return to record · drag to move · pull a corner to resize · Esc cancels") as NSString
+        let hint = (ratio == nil ? "Drag over the area · Esc cancels"
+                    : "Click the area, press Return or Start · drag to move · pull a corner to resize · Esc cancels") as NSString
         let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 14, weight: .semibold), .foregroundColor: NSColor.white]
         let size = hint.size(withAttributes: attributes)
         guard let selection else {
@@ -480,14 +463,15 @@ final class WindowCapture: NSObject, SCStreamOutput, SCStreamDelegate, AVCapture
 
     init(file: URL) { self.file = file }
 
-    func start(_ window: SCWindow, microphone wantsSound: Bool, format: RecordFormat = RecordFormat(ratio: .original, quality: .original)) async throws {
-        let scale = NSScreen.screens.first { $0.frame.intersects(window.frame) }?.backingScaleFactor ?? 2
-        let width = max(2, Int(window.frame.width * scale) / 2 * 2)
-        let height = max(2, Int(window.frame.height * scale) / 2 * 2)
-        // The video's own size: the window's picture fitted into the ratio, with bars, at the quality asked.
-        let canvas = format.outputSize(source: CGSize(width: width, height: height), ratioApplied: false)
-        let videoWidth = canvas.map { Int($0.width) } ?? width
-        let videoHeight = canvas.map { Int($0.height) } ?? height
+    /// The movie's second sound track: what the Mac plays.
+    private var system: AVAssetWriterInput?
+    private(set) var hasMicrophone = false
+
+    func start(_ plan: CapturePlan, microphone wantsSound: Bool, systemAudio wantsSystem: Bool) async throws {
+        let width = Int(plan.captureSize.width), height = Int(plan.captureSize.height)
+        // The video's own size: the capture scaled to the quality asked, fitted into it.
+        let videoWidth = plan.outputSize.map { Int($0.width) } ?? width
+        let videoHeight = plan.outputSize.map { Int($0.height) } ?? height
 
         let writer = try AVAssetWriter(outputURL: file, fileType: .mov)
         let video = AVAssetWriterInput(mediaType: .video, outputSettings: [
@@ -519,18 +503,38 @@ final class WindowCapture: NSObject, SCStreamOutput, SCStreamDelegate, AVCapture
                 capture.addOutput(output)
                 self.audio = audio
                 session = capture
+                hasMicrophone = true
             }
+        }
+        if wantsSystem {
+            let sound = AVAssetWriterInput(mediaType: .audio, outputSettings: [
+                AVFormatIDKey: kAudioFormatMPEG4AAC,
+                AVSampleRateKey: 48_000,
+                AVNumberOfChannelsKey: 2,
+                AVEncoderBitRateKey: 128_000,
+            ])
+            sound.expectsMediaDataInRealTime = true
+            if writer.canAdd(sound) { writer.add(sound); system = sound }
         }
 
         let configuration = SCStreamConfiguration()
         configuration.width = width
         configuration.height = height
+        if let source = plan.sourceRect { configuration.sourceRect = source }
         configuration.minimumFrameInterval = CMTime(value: 1, timescale: 30)
         configuration.pixelFormat = kCVPixelFormatType_32BGRA
         configuration.showsCursor = true
         configuration.queueDepth = 6
-        let stream = SCStream(filter: SCContentFilter(desktopIndependentWindow: window), configuration: configuration, delegate: self)
+        if system != nil {
+            configuration.capturesAudio = true
+            configuration.sampleRate = 48_000
+            configuration.channelCount = 2
+            // What Chubi itself plays (its soft chimes) is not in the video.
+            configuration.excludesCurrentProcessAudio = true
+        }
+        let stream = SCStream(filter: plan.filter, configuration: configuration, delegate: self)
         try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
+        if system != nil { try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: queue) }
 
         queue.sync {
             self.writer = writer
@@ -566,6 +570,7 @@ final class WindowCapture: NSObject, SCStreamOutput, SCStreamDelegate, AVCapture
         }
         video?.markAsFinished()
         audio?.markAsFinished()
+        system?.markAsFinished()
         // ScreenCaptureKit sends frames only when the window changes: end at the moment of Stop, not the last change,
         // so a still window still gets its full length.
         writer.endSession(atSourceTime: CMClockGetTime(CMClockGetHostTimeClock()))
@@ -576,6 +581,11 @@ final class WindowCapture: NSObject, SCStreamOutput, SCStreamDelegate, AVCapture
     }
 
     func stream(_ stream: SCStream, didOutputSampleBuffer buffer: CMSampleBuffer, of type: SCStreamOutputType) {
+        if type == .audio {
+            guard started, !stopping, buffer.isValid, let system, system.isReadyForMoreMediaData else { return }
+            system.append(buffer)
+            return
+        }
         guard type == .screen, !stopping, buffer.isValid, let writer, let video else { return }
         // Only complete frames carry pixels; idle and blank ones are bookkeeping.
         guard let attachments = CMSampleBufferGetSampleAttachmentsArray(buffer, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]],

@@ -52,6 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppStore.shared.startActiveAppsMonitoring()
         Task { @MainActor in
             IslandController.shared.install(store: .shared)
+            LaunchGreeting.show(store: .shared)
             IslandIngress.shared.start()
             IntegrationRunner.shared.start(store: .shared)
             RivalNotchPanels.shared.start()

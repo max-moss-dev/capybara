@@ -95,12 +95,6 @@ struct IslandView: View {
                         .frame(width: size.width, height: max(0, contentHeight - IslandGeometry.grabberRoom), alignment: .top)
                         .transition(OrcMotion.arrive)
                     }
-                    if service.recordMenuOpen && phase == .open && !service.showingSettings {
-                        RecordQuickMenu(service: service, store: store)
-                            .padding(.top, 4).padding(.trailing, 12)
-                            .frame(width: size.width, height: contentHeight, alignment: .topTrailing)
-                            .transition(OrcMotion.arrive)
-                    }
                     if phase == .helipad, let pad = service.helipad {
                         IslandHelipadView(helipad: pad)
                             .frame(height: contentHeight)
@@ -348,11 +342,10 @@ struct IslandView: View {
                     IslandHeaderButton(title: "Screenshot", icon: "camera.viewfinder") {
                         service.quickScreenshot(store: store)
                     }
-                    IslandHeaderButton(title: recorder.recording ? "Stop recording" : "Record (⌥ for more)",
+                    IslandHeaderButton(title: recorder.recording ? "Stop recording" : "Record",
                                        icon: recorder.recording ? "stop.fill" : "record.circle",
                                        kind: recorder.recording ? .close : .plain) {
-                        // Option-click: the full choice (Screen, Window, Area, shape, size, mic) instead of the picker.
-                        service.quickRecord(store: store, menu: NSEvent.modifierFlags.contains(.option))
+                        service.quickRecord(store: store)
                     }
                 }
                 // The settings hold the island by themselves, so they show no pin.
@@ -493,7 +486,8 @@ struct IslandView: View {
             IslandOverview(service: service, store: store, shown: visible)
                 .frame(height: visible ? height : nil, alignment: .top)
         case .launcher:
-            IslandLauncher(service: service, store: store)
+            // Built only while shown: a hidden launcher would still hand out its "Open …" tooltips under the page on screen.
+            if visible { IslandLauncher(service: service, store: store) }
         case .app(let id):
             if let app = store.miniApp(with: id) {
                 appSlot(for: app, visible: visible, width: width, height: height)

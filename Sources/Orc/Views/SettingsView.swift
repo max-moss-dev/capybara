@@ -116,6 +116,13 @@ struct SettingsView: View {
                 ))
                 note("Apps that declare the island zone show live status around the notch (or at the top centre on screens without one). Open the full view as set below, double-click it to open the app; the gear in the open island and right-click both reach these settings.")
             }
+            section("Launch") {
+                toggle("Show launch greeting", isOn: Binding(
+                    get: { store.settings.islandLaunchGreeting ?? true },
+                    set: { store.setIslandSwitch(\.islandLaunchGreeting, on: $0) }
+                ))
+                note("A handwritten hello that shrinks into the notch when Chubi starts. Click or press a key to skip it.")
+            }
             section("Apps in the island") {
                 let apps = IslandService.shared.islandCapableApps(in: store)
                 if apps.isEmpty {

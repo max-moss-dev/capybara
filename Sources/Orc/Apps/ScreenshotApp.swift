@@ -1,9 +1,8 @@
 import AppKit
 import SwiftUI
 
-/// Captures an area of the screen with macOS's own crosshair (`screencapture -i`), saves it to the shared storage the
-/// Media app shows (see `CaptureStore`) and puts the image on the clipboard. The child process is attributed to Chubi,
-/// so it uses Chubi's Screen Recording grant: without it macOS would capture only the wallpaper and the menu bar.
+/// Captures a screen, a window or an area with ScreenCaptureKit (the same sources, shapes and exclusions as Record),
+/// saves it to the shared storage the Media app shows (see `CaptureStore`) and puts the image on the clipboard.
 @MainActor
 final class ScreenshotTaker: ObservableObject {
     static let shared = ScreenshotTaker()
@@ -13,55 +12,37 @@ final class ScreenshotTaker: ObservableObject {
     /// The last screenshot saved: its id in the shared storage.
     private var last: String?
 
-    /// `before` runs once permission is settled and right before the crosshair shows (the island gets out of the way).
-    func captureArea(before: @escaping @MainActor () -> Void = {}) {
+    func capture(_ subject: CaptureSubject) {
         guard !capturing else { return }
         problem = nil
         capturing = true
         Task { @MainActor in
-            guard await ScreenCapturePermission.ensure() else {
-                capturing = false
-                problem = ScreenCapturePermission.deniedMessage
-                return
-            }
-            let file: URL
-            do { file = try CaptureStore.shared.newFile("Screenshot", "png") } catch {
-                capturing = false
-                problem = error.localizedDescription
-                return
-            }
-            before()
-            // Let the island finish closing so it is not in the picture.
-            try? await Task.sleep(nanoseconds: 250_000_000)
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-            // -i: drag an area (Space switches to a window), -x: no sound, Escape cancels and writes nothing.
-            process.arguments = ["-i", "-x", file.path]
-            process.terminationHandler = { _ in
-                Task { @MainActor in ScreenshotTaker.shared.finished(file) }
-            }
-            do { try process.run() } catch {
-                capturing = false
-                problem = "The screenshot could not start: \(error.localizedDescription)"
+            defer { capturing = false }
+            guard await ScreenCapturePermission.ensure() else { problem = ScreenCapturePermission.deniedMessage; return }
+            do {
+                let plan = try await CapturePlan.make(subject, options: .screenshot, shared: .shared)
+                // Let the island finish closing so it is not in the picture when it is not left out.
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                let image = try await StillGrabber.grab(plan)
+                let file = try CaptureStore.shared.newFile("Screenshot", "png")
+                let rep = NSBitmapImageRep(cgImage: image)
+                guard let data = rep.representation(using: .png, properties: [:]) else { problem = "The picture could not be encoded."; return }
+                try data.write(to: file)
+                try finished(file)
+            } catch {
+                problem = "The screenshot failed: \(error.localizedDescription)"
             }
         }
     }
 
-    private func finished(_ file: URL) {
-        capturing = false
-        // Escape: nothing was written, nothing to say.
-        let item: ShelfItem
-        do {
-            guard let kept = try CaptureStore.shared.keep(file, as: .screenshot) else { return }
-            item = kept
-        } catch {
-            problem = "The screenshot could not be saved to Media: \(error.localizedDescription)"
-            return
-        }
+    private func finished(_ file: URL) throws {
+        guard let item = try CaptureStore.shared.keep(file, as: .screenshot) else { return }
         last = item.id
         // The clipboard and its history point at the same file.
         ClipboardHistory.shared.copy(stored: item)
         announce(item.id)
+        // The notch opens on the picture.
+        IslandService.shared.showOnShelf(item.id, store: .shared)
     }
 
     static let activityKey = "screenshot"
@@ -83,7 +64,7 @@ final class ScreenshotTaker: ObservableObject {
     func perform(_ action: String) {
         switch action {
         case "reveal": if let last { IslandService.shared.showOnShelf(last, store: .shared) }
-        case "capture": captureArea()
+        case "capture": IslandService.shared.quickScreenshot(store: .shared)
         default: break
         }
     }
@@ -92,45 +73,8 @@ final class ScreenshotTaker: ObservableObject {
 struct IslandScreenshotApp: View {
     @ObservedObject var service: IslandService
     @ObservedObject var store: AppStore
-    @ObservedObject private var taker = ScreenshotTaker.shared
-    @ObservedObject private var shelf = ShelfStore.shared
 
-    private static let teal = Color(red: 0.20, green: 0.66, blue: 0.68)
-
-    var body: some View { page.islandPreviews(service, store) }
-
-    private var page: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 12) {
-                NativeAppButton(icon: "camera.viewfinder", title: taker.capturing ? "Selecting…" : "Capture area", tint: Self.teal,
-                                help: "Drag over an area to capture it; Space picks a window, Escape cancels") {
-                    taker.captureArea { service.close(store: store) }
-                }
-                .disabled(taker.capturing)
-                Spacer()
-                IslandMediaLink(service: service, store: store)
-            }
-            if let problem = taker.problem {
-                HStack(spacing: 8) {
-                    Text(problem).font(.system(size: 11)).foregroundStyle(Color(red: 1, green: 0.66, blue: 0.5))
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    NativeAppButton(title: "Settings", help: "Open Screen Recording in System Settings") {
-                        service.close(store: store)
-                        ScreenCapturePermission.openSettings()
-                    }
-                }
-            }
-            if shelf.captures(.screenshot).isEmpty {
-                NativeAppNotice(icon: "camera.viewfinder", colors: [Self.teal, Self.teal], title: "No screenshots yet",
-                                detail: "Screenshots are saved to Media, show here too and are copied to the clipboard.")
-            } else {
-                IslandCaptureStrip(capture: .screenshot, service: service, store: store)
-            }
-        }
-        .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 10)
-        .modifier(IslandHeightReporter { height in
-            if let app = service.app(.screenshot, in: store) { service.resize(app, height: height) }
-        })
+    var body: some View {
+        CapturePage(kind: .screenshot, service: service, store: store).islandPreviews(service, store)
     }
 }

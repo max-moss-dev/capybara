@@ -721,6 +721,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var islandKeepPausedMedia: Bool?
     /// Nil or true: light and waves spread from the island when something runs, ends or asks for attention.
     var islandWaves: Bool?
+    /// Nil or true: a handwritten "hello" appears on launch and shrinks into the notch.
+    var islandLaunchGreeting: Bool?
     /// Nil or true: the island plays its soft chime with a wave and a flight.
     var islandSounds: Bool?
     /// Nil or true: without a notch, the idle island shows the little hero whose eyes follow the pointer.
