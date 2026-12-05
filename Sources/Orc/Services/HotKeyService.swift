@@ -68,7 +68,7 @@ enum HotKeyAction: String, CaseIterable, Identifiable {
         switch self {
         case .island: "Opens and closes the notch."
         case .screenshot: "Drag over an area; Space picks a window."
-        case .recorder: "Opens the choice of what to record: screen, window or area."
+        case .recorder: "Opens the region picker (shape and size are chosen in it); a running recording is stopped."
         }
     }
 

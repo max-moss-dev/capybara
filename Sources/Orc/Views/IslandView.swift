@@ -348,10 +348,11 @@ struct IslandView: View {
                     IslandHeaderButton(title: "Screenshot", icon: "camera.viewfinder") {
                         service.quickScreenshot(store: store)
                     }
-                    IslandHeaderButton(title: recorder.recording ? "Stop recording" : "Record",
+                    IslandHeaderButton(title: recorder.recording ? "Stop recording" : "Record (⌥ for more)",
                                        icon: recorder.recording ? "stop.fill" : "record.circle",
                                        kind: recorder.recording ? .close : .plain) {
-                        service.quickRecord(store: store)
+                        // Option-click: the full choice (Screen, Window, Area, shape, size, mic) instead of the picker.
+                        service.quickRecord(store: store, menu: NSEvent.modifierFlags.contains(.option))
                     }
                 }
                 // The settings hold the island by themselves, so they show no pin.

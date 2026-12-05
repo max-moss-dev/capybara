@@ -104,18 +104,89 @@ enum RecordTarget: String, CaseIterable, Identifiable {
 
 // MARK: - Area
 
-/// A dimmed layer over one display: drag out the area to record, Escape (or a click without a drag) cancels.
+/// A guide line shown while a region is moved: it is on the screen's middle, or on one of its edges.
+enum RegionGuide: Hashable {
+    case centerX, centerY, left, right, top, bottom
+}
+
+/// The corner of a region being dragged to resize it (the opposite one stays).
+enum RegionCorner: CaseIterable {
+    case bottomLeft, bottomRight, topLeft, topRight
+}
+
+/// The maths of a region with a fixed ratio on a display (points, origin at the bottom left): where it starts, how it moves
+/// with a magnet toward the screen's middle and edges, and how it grows without losing its shape.
+enum FixedRatioRegion {
+    /// The biggest region of `ratio` (width over height) that fits `bounds`, in its middle: a 9:16 one is the full height.
+    static func largest(in bounds: CGRect, ratio: CGFloat) -> CGRect {
+        var size = bounds.size
+        if bounds.width / bounds.height > ratio { size.width = bounds.height * ratio } else { size.height = bounds.width / ratio }
+        return CGRect(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2, width: size.width, height: size.height)
+    }
+
+    /// Moves `rect` by `delta`, kept inside `bounds`; within `snap` points of the middle (or an edge) it clings to it.
+    static func move(_ rect: CGRect, by delta: CGSize, in bounds: CGRect, snap: CGFloat = 10) -> CGRect {
+        var moved = rect.offsetBy(dx: delta.width, dy: delta.height)
+        moved.origin.x = min(max(moved.origin.x, bounds.minX), bounds.maxX - moved.width)
+        moved.origin.y = min(max(moved.origin.y, bounds.minY), bounds.maxY - moved.height)
+        moved.origin.x += pull(low: moved.minX - bounds.minX, middle: moved.midX - bounds.midX, high: moved.maxX - bounds.maxX, snap: snap)
+        moved.origin.y += pull(low: moved.minY - bounds.minY, middle: moved.midY - bounds.midY, high: moved.maxY - bounds.maxY, snap: snap)
+        return moved
+    }
+
+    /// How far to shift so the nearest of the edges and the middle (each given as its offset from the target) lands on it.
+    private static func pull(low: CGFloat, middle: CGFloat, high: CGFloat, snap: CGFloat) -> CGFloat {
+        let nearest = [low, middle, high].min { abs($0) < abs($1) } ?? 0
+        return abs(nearest) <= snap ? -nearest : 0
+    }
+
+    /// The guides a region lies on.
+    static func guides(of rect: CGRect, in bounds: CGRect, tolerance: CGFloat = 0.5) -> Set<RegionGuide> {
+        var result = Set<RegionGuide>()
+        if abs(rect.midX - bounds.midX) <= tolerance { result.insert(.centerX) }
+        if abs(rect.midY - bounds.midY) <= tolerance { result.insert(.centerY) }
+        if abs(rect.minX - bounds.minX) <= tolerance { result.insert(.left) }
+        if abs(rect.maxX - bounds.maxX) <= tolerance { result.insert(.right) }
+        if abs(rect.minY - bounds.minY) <= tolerance { result.insert(.bottom) }
+        if abs(rect.maxY - bounds.maxY) <= tolerance { result.insert(.top) }
+        return result
+    }
+
+    /// The region after `corner` is dragged to `point`: the opposite corner stays, the ratio too; it stays on the display.
+    static func resize(_ rect: CGRect, corner: RegionCorner, to point: CGPoint, ratio: CGFloat, in bounds: CGRect,
+                       minimumWidth: CGFloat = 80) -> CGRect {
+        let right = corner == .bottomRight || corner == .topRight
+        let top = corner == .topLeft || corner == .topRight
+        let anchor = CGPoint(x: right ? rect.minX : rect.maxX, y: top ? rect.minY : rect.maxY)
+        let roomX = right ? bounds.maxX - anchor.x : anchor.x - bounds.minX
+        let roomY = top ? bounds.maxY - anchor.y : anchor.y - bounds.minY
+        let most = min(roomX, roomY * ratio)
+        var width = max(abs(point.x - anchor.x), abs(point.y - anchor.y) * ratio)
+        width = min(max(width, min(minimumWidth, most)), most)
+        let height = width / ratio
+        return CGRect(x: right ? anchor.x : anchor.x - width, y: top ? anchor.y : anchor.y - height, width: width, height: height)
+    }
+}
+
+/// A dimmed layer over one display to choose what to record. Free: drag out an area. With a ratio: a region of that shape
+/// starts as large as it can be, in the middle; drag it (it clings to the middle and the edges, with guide lines) or
+/// pull a corner to resize it. Click or Return starts, Escape cancels. A bar on top changes shape, size and sound.
 @MainActor
 final class AreaSelector {
     static let shared = AreaSelector()
 
     private var panel: NSPanel?
     private var done: ((CGRect?, NSScreen) -> Void)?
+    private var fullScreen: (() -> Void)?
+    private var screenOfPanel: NSScreen?
 
-    /// Calls back with the area in the display's own coordinates (points, origin at its bottom left), or nil.
-    func select(on screen: NSScreen, done: @escaping (CGRect?, NSScreen) -> Void) {
+    /// Calls back with the area in the display's own coordinates (points, origin at its bottom left), or nil. `ratio` fixes
+    /// the shape (nil: free); `fullScreen` is for the bar's Screen button.
+    func select(on screen: NSScreen, ratio: CGFloat? = nil, fullScreen: (() -> Void)? = nil,
+                done: @escaping (CGRect?, NSScreen) -> Void) {
         finish(nil)
         self.done = done
+        self.fullScreen = fullScreen
         let panel = AreaPanel(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .screenSaver
         panel.isOpaque = false
@@ -123,8 +194,9 @@ final class AreaSelector {
         panel.hasShadow = false
         panel.ignoresMouseEvents = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        let view = AreaSelectionView(frame: NSRect(origin: .zero, size: screen.frame.size))
+        let view = AreaSelectionView(frame: NSRect(origin: .zero, size: screen.frame.size), ratio: ratio)
         view.finished = { [weak self] rect in self?.finish(rect) }
+        view.chose = { [weak self] in self?.finishFullScreen() }
         panel.contentView = view
         panel.setFrame(screen.frame, display: true)
         self.panel = panel
@@ -135,16 +207,21 @@ final class AreaSelector {
         screenOfPanel = screen
     }
 
-    private var screenOfPanel: NSScreen?
+    private func finishFullScreen() {
+        let action = fullScreen
+        finish(nil, silently: true)
+        action?()
+    }
 
-    private func finish(_ rect: CGRect?) {
+    private func finish(_ rect: CGRect?, silently: Bool = false) {
         guard let panel else { return }
         NSCursor.pop()
         panel.orderOut(nil)
         self.panel = nil
         let done = self.done
         self.done = nil
-        if let screen = screenOfPanel { done?(rect, screen) }
+        fullScreen = nil
+        if !silently, let screen = screenOfPanel { done?(rect, screen) }
     }
 }
 
@@ -152,24 +229,108 @@ private final class AreaPanel: NSPanel {
     override var canBecomeKey: Bool { true }
 }
 
+/// The bar over the picker: shape, size and microphone, and a button for the whole screen.
+private struct AreaBar: View {
+    @ObservedObject var recorder = ScreenRecorder.shared
+    let reshape: () -> Void
+    let wholeScreen: () -> Void
+
+    private func chip(_ title: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(on ? Color.white : Color.white.opacity(0.7))
+                .padding(.horizontal, 10).frame(height: 24)
+                .background(Capsule().fill(on ? Color(red: 0.98, green: 0.30, blue: 0.38).opacity(0.85) : Color.white.opacity(0.1)))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(RecordRatio.allCases) { item in
+                chip(item == .original ? "Free" : item.title, recorder.ratio == item) { recorder.ratio = item; reshape() }
+            }
+            Divider().frame(height: 16).overlay(Color.white.opacity(0.25))
+            ForEach(RecordQuality.allCases) { item in
+                chip(item.title, recorder.quality == item) { recorder.quality = item }
+            }
+            Divider().frame(height: 16).overlay(Color.white.opacity(0.25))
+            chip(recorder.microphone ? "Mic on" : "Mic off", recorder.microphone) { recorder.microphone.toggle() }
+            chip("Screen", false, wholeScreen)
+        }
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.black.opacity(0.78)))
+        .environment(\.colorScheme, .dark)
+    }
+}
+
 private final class AreaSelectionView: NSView {
     var finished: ((CGRect?) -> Void)?
+    /// The bar's Screen button.
+    var chose: (() -> Void)?
     private var start: NSPoint?
     private var current: NSPoint?
+    private var ratio: CGFloat?
+    /// The region of a fixed shape.
+    private var region: NSRect?
+    private enum Drag { case none, moving, resizing(RegionCorner) }
+    private var drag = Drag.none
+    private var downPoint = NSPoint.zero
+    private var lastPoint = NSPoint.zero
+    /// Where the region would be without the magnet: moving follows this, so the pointer can pull away from a guide.
+    private var raw = NSRect.zero
+    private var moved = false
+    private var guides = Set<RegionGuide>()
+    private var bar: NSHostingView<AreaBar>?
+
+    init(frame: NSRect, ratio: CGFloat?) {
+        self.ratio = ratio
+        super.init(frame: frame)
+        reshape()
+        let hosting = NSHostingView(rootView: AreaBar(reshape: { [weak self] in self?.ratio = ScreenRecorder.shared.ratio.value; self?.reshape() },
+                                                      wholeScreen: { [weak self] in self?.chose?() }))
+        hosting.frame.size = hosting.fittingSize
+        hosting.frame.origin = NSPoint(x: (frame.width - hosting.frame.width) / 2, y: frame.height - hosting.frame.height - 56)
+        hosting.autoresizingMask = [.minXMargin, .maxXMargin, .minYMargin]
+        addSubview(hosting)
+        bar = hosting
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
 
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    /// A new shape: its region starts as large as it can be, in the middle; free has none until one is dragged.
+    private func reshape() {
+        start = nil; current = nil
+        if let ratio { region = FixedRatioRegion.largest(in: bounds, ratio: ratio) } else { region = nil }
+        guides = region.map { FixedRatioRegion.guides(of: $0, in: bounds) } ?? []
+        needsDisplay = true
+    }
+
     private var selection: NSRect? {
+        if ratio != nil { return region }
         guard let start, let current else { return nil }
         return NSRect(x: min(start.x, current.x), y: min(start.y, current.y),
                       width: abs(current.x - start.x), height: abs(current.y - start.y))
     }
 
+    private func corner(at point: NSPoint) -> RegionCorner? {
+        guard let region else { return nil }
+        let spots: [(RegionCorner, NSPoint)] = [(.bottomLeft, NSPoint(x: region.minX, y: region.minY)),
+                                                (.bottomRight, NSPoint(x: region.maxX, y: region.minY)),
+                                                (.topLeft, NSPoint(x: region.minX, y: region.maxY)),
+                                                (.topRight, NSPoint(x: region.maxX, y: region.maxY))]
+        return spots.first { hypot($0.1.x - point.x, $0.1.y - point.y) <= 14 }?.0
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         NSColor.black.withAlphaComponent(0.35).setFill()
         bounds.fill()
-        let hint = "Drag over the area to record · Esc cancels" as NSString
+        let hint = (ratio == nil ? "Drag over the area to record · Esc cancels"
+                    : "Click or Return to record · drag to move · pull a corner to resize · Esc cancels") as NSString
         let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 14, weight: .semibold), .foregroundColor: NSColor.white]
         let size = hint.size(withAttributes: attributes)
         guard let selection else {
@@ -182,30 +343,98 @@ private final class AreaSelectionView: NSView {
         let border = NSBezierPath(rect: selection.insetBy(dx: -1, dy: -1))
         border.lineWidth = 2
         border.stroke()
+        if ratio != nil {
+            // Guides: the middle lines while centred, an edge line while the region touches it.
+            let guide = NSColor(red: 1, green: 0.88, blue: 0.3, alpha: 0.95)
+            guide.setStroke()
+            func line(_ a: NSPoint, _ b: NSPoint) {
+                let path = NSBezierPath(); path.move(to: a); path.line(to: b)
+                path.lineWidth = 1; path.setLineDash([6, 4], count: 2, phase: 0); path.stroke()
+            }
+            if guides.contains(.centerX) { line(NSPoint(x: bounds.midX, y: 0), NSPoint(x: bounds.midX, y: bounds.maxY)) }
+            if guides.contains(.centerY) { line(NSPoint(x: 0, y: bounds.midY), NSPoint(x: bounds.maxX, y: bounds.midY)) }
+            if case .moving = drag {
+                if guides.contains(.left) { line(NSPoint(x: bounds.minX + 0.5, y: 0), NSPoint(x: bounds.minX + 0.5, y: bounds.maxY)) }
+                if guides.contains(.right) { line(NSPoint(x: bounds.maxX - 0.5, y: 0), NSPoint(x: bounds.maxX - 0.5, y: bounds.maxY)) }
+                if guides.contains(.bottom) { line(NSPoint(x: 0, y: bounds.minY + 0.5), NSPoint(x: bounds.maxX, y: bounds.minY + 0.5)) }
+                if guides.contains(.top) { line(NSPoint(x: 0, y: bounds.maxY - 0.5), NSPoint(x: bounds.maxX, y: bounds.maxY - 0.5)) }
+            }
+            NSColor.white.setFill()
+            for corner in RegionCorner.allCases {
+                let point = NSPoint(x: corner == .bottomLeft || corner == .topLeft ? selection.minX : selection.maxX,
+                                    y: corner == .bottomLeft || corner == .bottomRight ? selection.minY : selection.maxY)
+                NSBezierPath(ovalIn: NSRect(x: point.x - 4, y: point.y - 4, width: 8, height: 8)).fill()
+            }
+        }
         let label = "\(Int(selection.width)) × \(Int(selection.height))" as NSString
         let small: [NSAttributedString.Key: Any] = [.font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold), .foregroundColor: NSColor.white]
         label.draw(at: NSPoint(x: selection.minX + 4, y: max(selection.minY - 18, 4)), withAttributes: small)
     }
 
     override func mouseDown(with event: NSEvent) {
-        start = convert(event.locationInWindow, from: nil)
-        current = start
-        needsDisplay = true
+        let point = convert(event.locationInWindow, from: nil)
+        guard ratio != nil, let region else {
+            start = point
+            current = start
+            needsDisplay = true
+            return
+        }
+        downPoint = point
+        lastPoint = point
+        moved = false
+        if let corner = corner(at: point) {
+            drag = .resizing(corner)
+        } else if region.contains(point) {
+            drag = .moving
+            raw = region
+        } else {
+            drag = .none
+        }
     }
 
     override func mouseDragged(with event: NSEvent) {
-        current = convert(event.locationInWindow, from: nil)
+        let point = convert(event.locationInWindow, from: nil)
+        guard let ratio, let region else {
+            current = point
+            needsDisplay = true
+            return
+        }
+        if hypot(point.x - downPoint.x, point.y - downPoint.y) > 3 { moved = true }
+        switch drag {
+        case .moving:
+            raw = raw.offsetBy(dx: point.x - lastPoint.x, dy: point.y - lastPoint.y)
+            // The magnet works from where the pointer says the region is, not from where it last clung.
+            let free = FixedRatioRegion.move(raw, by: .zero, in: bounds, snap: 0)
+            raw = free
+            self.region = FixedRatioRegion.move(free, by: .zero, in: bounds)
+        case .resizing(let corner):
+            self.region = FixedRatioRegion.resize(region, corner: corner, to: point, ratio: ratio, in: bounds)
+        case .none:
+            break
+        }
+        lastPoint = point
+        guides = self.region.map { FixedRatioRegion.guides(of: $0, in: bounds) } ?? []
         needsDisplay = true
     }
 
     override func mouseUp(with event: NSEvent) {
-        current = convert(event.locationInWindow, from: nil)
+        let point = convert(event.locationInWindow, from: nil)
+        if ratio != nil {
+            defer { drag = .none; needsDisplay = true }
+            // A click that did not drag, inside the region, starts the recording.
+            if !moved, case .none = drag { return }
+            if !moved, let region, region.contains(point) { finished?(region.integral) }
+            return
+        }
+        current = point
         guard let selection, selection.width >= 16, selection.height >= 16 else { finished?(nil); return }
         finished?(selection.integral)
     }
 
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == 53 { finished?(nil) } else { super.keyDown(with: event) }
+        if event.keyCode == 53 { finished?(nil) }
+        else if (event.keyCode == 36 || event.keyCode == 76), ratio != nil, let region { finished?(region.integral) }
+        else { super.keyDown(with: event) }
     }
 
     override func cancelOperation(_ sender: Any?) { finished?(nil) }

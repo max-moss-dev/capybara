@@ -76,7 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 switch action {
                 case .island: IslandService.shared.toggleOpen(store: store)
                 case .screenshot: IslandService.shared.quickScreenshot(store: store)
-                case .recorder: IslandService.shared.quickRecord(store: store, pinned: true)
+                case .recorder: IslandService.shared.quickRecord(store: store)
                 }
             }
         }

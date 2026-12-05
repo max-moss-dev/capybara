@@ -63,10 +63,12 @@ final class ScreenRecorder: NSObject, ObservableObject {
         if let window {
             beginWindow(window)
         } else if target == .area {
-            AreaSelector.shared.select(on: screen) { [weak self] area, screen in
+            AreaSelector.shared.select(on: screen, ratio: ratio.value, fullScreen: { [weak self] in
+                self?.beginDisplay(screen, crop: nil)
+            }, done: { [weak self] area, screen in
                 guard let self, let area else { return }
                 self.beginDisplay(screen, crop: area)
-            }
+            })
         } else {
             beginDisplay(screen, crop: nil)
         }
@@ -440,7 +442,11 @@ struct RecordQuickMenu: View {
                     recorder.microphone.toggle()
                 }
                 Divider().overlay(IslandLamp.cream.opacity(0.12)).padding(.vertical, 2)
-                choices("Shape", RecordRatio.allCases, selected: recorder.ratio, title: \.title) { recorder.ratio = $0 }
+                // A shape opens the region picker at once, with a region of that shape ready in the middle.
+                choices("Shape", RecordRatio.allCases, selected: recorder.ratio, title: \.title) { item in
+                    recorder.ratio = item
+                    if item != .original { begin(.area) { recorder.start() } }
+                }
                 choices("Size", RecordQuality.allCases, selected: recorder.quality, title: \.title) { recorder.quality = $0 }
             }
             if let problem = recorder.problem {

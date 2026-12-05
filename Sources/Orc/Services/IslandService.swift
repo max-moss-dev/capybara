@@ -1356,20 +1356,21 @@ final class IslandService: ObservableObject {
         }
     }
 
-    /// One click (or the hotkey) on Record: a recording that runs is stopped; otherwise the choice of what to record
-    /// drops down under the button, over the current page, each choice starting at once.
-    func quickRecord(store: AppStore, pinned: Bool = false) {
+    /// One click (or the hotkey) on Record: a recording that runs is stopped; otherwise the region picker shows at once,
+    /// shaped like the last choice (free, or 16:9, 9:16, 1:1). `menu` (Option-click) drops the full choice under the button
+    /// instead: Screen, Window, Area, shape, size, microphone.
+    func quickRecord(store: AppStore, menu: Bool = false) {
         if ScreenRecorder.shared.recording { ScreenRecorder.shared.stop(); return }
         guard app(.recorder, in: store) != nil else { return }
-        if !isOpen {
-            setOpen(true, store: store)
-            if pinned { setPinned(true, store: store) }
+        if menu {
+            if !isOpen { setOpen(true, store: store) }
             showingSettings = false
-            withAnimation(IslandMotion.swipe) { recordMenuOpen = true }
+            withAnimation(IslandMotion.swipe) { recordMenuOpen.toggle() }
             return
         }
-        showingSettings = false
-        withAnimation(IslandMotion.swipe) { recordMenuOpen.toggle() }
+        if isOpen { close(store: store) }
+        ScreenRecorder.shared.target = .area
+        ScreenRecorder.shared.start()
     }
 
     /// Hot key and the menu bar: open the island pinned (the pointer is elsewhere), or close it.
