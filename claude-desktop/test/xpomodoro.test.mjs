@@ -1,4 +1,4 @@
-// The example Artifact and miniapp, run side by side against one shared state, as Chubi keeps it.
+// The example Artifact and miniapp, run side by side against one shared state, as Capybara keeps it.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -9,7 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 const page = name => readFile(new URL(`../examples/xpomodoro/${name}.html`, import.meta.url), 'utf8');
 const scripts = html => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]).join('\n');
 
-function chubiApp() {
+function capybaraApp() {
   let state = null, revision = 0;
   const flights = [], listeners = new Set(), timers = [];
   const current = () => ({ state: state && { ...state }, revision: `r${revision}` });
@@ -35,14 +35,14 @@ function open(html, app, kind) {
   if (kind === 'artifact') {
     const mcp = {
       async callTool(server, tool, input) {
-        if (tool === 'write_chubi_app_sync') return { payload: app.write(input.state, input.flight) };
+        if (tool === 'write_capybara_app_sync') return { payload: app.write(input.state, input.flight) };
         if (input.since === app.current().revision) await sleep(100);
         return { payload: app.current() };
       }
     };
     window.claude = { use: async () => mcp };
   } else {
-    window.chubi = {
+    window.capybara = {
       artifactSync: {
         read: async () => app.current(),
         write: async state => app.write(state),
@@ -61,12 +61,12 @@ function open(html, app, kind) {
 }
 
 test('the example Artifact carries the current kit', async () => {
-  const { chubiKit } = createRequire(import.meta.url)('../server/kit.js');
-  assert.ok((await page('artifact')).includes(chubiKit.toString()), 'run: node examples/sync-kit.js');
+  const { capybaraKit } = createRequire(import.meta.url)('../server/kit.js');
+  assert.ok((await page('artifact')).includes(capybaraKit.toString()), 'run: node examples/sync-kit.js');
 });
 
 test('start and pause stay in step both ways, and only start and resume fly', async () => {
-  const app = chubiApp();
+  const app = capybaraApp();
   const artifact = open(await page('artifact'), app, 'artifact');
   const miniapp = open(await page('miniapp'), app, 'miniapp');
   try {
@@ -99,7 +99,7 @@ test('start and pause stay in step both ways, and only start and resume fly', as
 });
 
 test('a finished timer is shown by both sides without either saving it', async () => {
-  const app = chubiApp();
+  const app = capybaraApp();
   app.write({ v: 1, mode: 'focus', running: true, endsAt: Date.now() - 1000, remaining: 1000, done: 0, ts: 10 });
   const artifact = open(await page('artifact'), app, 'artifact');
   const miniapp = open(await page('miniapp'), app, 'miniapp');

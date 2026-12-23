@@ -312,7 +312,7 @@ final class TryOnStore: ObservableObject {
         // A job cannot outlive the app: what was running is over.
         results = index.results.map { result in
             var result = result
-            if result.state == .running { result.state = .failed; result.error = "Chubi closed before it finished." }
+            if result.state == .running { result.state = .failed; result.error = "Capybara closed before it finished." }
             return result
         }
     }

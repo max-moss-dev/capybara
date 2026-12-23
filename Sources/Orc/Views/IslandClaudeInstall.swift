@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Chubi's extension for Claude Desktop, `Chubi.mcpb`, built into the app. Chubi is not in Claude's directory yet, so
+/// Capybara's extension for Claude Desktop, `Capybara.mcpb`, built into the app. Capybara is not in Claude's directory yet, so
 /// the notch opens this file with Claude, which asks to install it.
 enum ClaudeExtensionFile {
     /// Nil outside the built app (`swift run`, tests): there is nothing to install then.
@@ -36,7 +36,7 @@ struct IslandClaudeInstallPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ClaudeExtensionRow(title: "Chubi extension", about: "Lets Claude build and update Chubi apps.",
+            ClaudeExtensionRow(title: "Capybara extension", about: "Lets Claude build and update Capybara apps.",
                                connected: watcher.state.extensionAdded) {
                 ClaudeExtensionFile.install(file, service: service, store: store) { problem = $0 }
             }
@@ -58,7 +58,7 @@ struct ClaudeExtensionPromo: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ClaudeExtensionRow(title: "Add Chubi to Claude", about: "Lets Claude build and update Chubi apps.", connected: false) {
+            ClaudeExtensionRow(title: "Add Capybara to Claude", about: "Lets Claude build and update Capybara apps.", connected: false) {
                 ClaudeExtensionFile.install(file, service: service, store: store) { problem = $0 }
             }
             if !problem.isEmpty {

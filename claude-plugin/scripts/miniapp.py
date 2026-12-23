@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install self-contained island pages into the local Chubi launcher."""
+"""Install self-contained island pages into the local Capybara launcher."""
 
 import argparse
 import base64
@@ -13,7 +13,7 @@ import tempfile
 MAX_BYTES = 2_000_000
 ENTRY = "island.html"
 ID = re.compile(r"claude-[a-z0-9]+(?:-[a-z0-9]+)*")
-HEADER = "<!-- chubi-name "
+HEADER = "<!-- capybara-name "
 
 
 def valid_id(app_id):
@@ -99,14 +99,14 @@ def main():
     args = parser.parse_args()
 
     if os.uname().sysname != "Darwin":
-        parser.error("Run this on the Mac that runs Chubi.")
-    root = Path.home() / "Library" / "Application Support" / "Chubi" / "ClaudeApps"
+        parser.error("Run this on the Mac that runs Capybara.")
+    root = Path.home() / "Library" / "Application Support" / "Capybara" / "ClaudeApps"
     try:
         result = installed_apps(root) if args.command == "list" else install(
             root, args.id, args.name, args.html, args.update
         )
     except (OSError, ValueError) as error:
-        parser.exit(1, f"Chubi: {error}\n")
+        parser.exit(1, f"Capybara: {error}\n")
     print(json.dumps(result, ensure_ascii=False))
 
 

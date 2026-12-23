@@ -8,7 +8,7 @@ import Foundation
 /// (`TaskTimerCoordinator`).
 ///
 /// Without a browser extension (the artifact open in the Claude app), the page's timer button is a link,
-/// `chubi://timer/start?title=…` and `chubi://timer/stop`: the card then flies from the mouse position at the
+/// `capybara://timer/start?title=…` and `capybara://timer/stop`: the card then flies from the mouse position at the
 /// click (the button), and Stop in the notch ends it. The page cannot hear that Stop (no channel back).
 @MainActor
 final class ArtifactTimerIntegration: StatusIntegration {
@@ -16,7 +16,7 @@ final class ArtifactTimerIntegration: StatusIntegration {
     var id: String { Self.id }
     let name = "Claude artifact timer"
     let icon = "sparkles.rectangle.stack"
-    let summary = "A timer button on a Claude artifact (a task list, say) starts a timer in the notch, and the card flies in from the button. Needs the Chubi browser extension."
+    let summary = "A timer button on a Claude artifact (a task list, say) starts a timer in the notch, and the card flies in from the button. Needs the Capybara browser extension."
     let category = IntegrationCategory.tasks
     let auth = IntegrationAuth.permission
     var isAuthorized: Bool { true }
@@ -29,7 +29,7 @@ final class ArtifactTimerIntegration: StatusIntegration {
     nonisolated static let kind = "artifact"
     nonisolated static let linkKey = "artifact-link"
 
-    /// The timer started by a `chubi://timer/start` link (no tab).
+    /// The timer started by a `capybara://timer/start` link (no tab).
     private var linkTimer: (title: String, startedAt: Date)?
 
     enum LinkCommand: Equatable {
@@ -37,9 +37,9 @@ final class ArtifactTimerIntegration: StatusIntegration {
         case stop
     }
 
-    /// `chubi://timer/start?title=Fix%20nav` or `chubi://timer/stop`; anything else is nil.
+    /// `capybara://timer/start?title=Fix%20nav` or `capybara://timer/stop`; anything else is nil.
     nonisolated static func parse(link url: URL) -> LinkCommand? {
-        guard url.scheme == "chubi", url.host == "timer" else { return nil }
+        guard url.scheme == "capybara", url.host == "timer" else { return nil }
         switch url.lastPathComponent {
         case "stop": return .stop
         case "start":
@@ -74,7 +74,7 @@ final class ArtifactTimerIntegration: StatusIntegration {
     }
 
     var setup: IntegrationSetup? {
-        IntegrationSetup(note: "Needs the Chubi browser extension (version 0.11 or later, reload it in chrome://extensions). An artifact starts a timer by posting a message to claude.ai; see docs/integrations.md, Claude artifacts.", button: nil, run: nil)
+        IntegrationSetup(note: "Needs the Capybara browser extension (version 0.11 or later, reload it in chrome://extensions). An artifact starts a timer by posting a message to claude.ai; see docs/integrations.md, Claude artifacts.", button: nil, run: nil)
     }
 
     func start() {

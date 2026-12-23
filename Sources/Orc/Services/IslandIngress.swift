@@ -90,7 +90,7 @@ final class IslandIngress {
 
     /// The reply line for one message.
     func handle(_ message: [String: Any]) async -> String {
-        if let reply = ClaudeChubiBridge.live(store: .shared).reply(to: message) { return reply }
+        if let reply = ClaudeCapybaraBridge.live(store: .shared).reply(to: message) { return reply }
         guard let key = (message["source"] as? String).flatMap(Self.validKey) else { return Self.reply(error: "source must be 1–40 of a-z, 0-9 and -") }
         let op = message["op"] as? String ?? "update"
         guard let source = admit(key: key, message: message) else {
@@ -240,7 +240,7 @@ final class IslandIngress {
     /// Orc is not running, so a hook never fails because of the island.
     static let commandScript = #"""
     #!/bin/bash
-    # orc-island: show processes in the Chubi island (written by Chubi; it is replaced on every start).
+    # orc-island: show processes in the Capybara island (written by Capybara; it is replaced on every start).
     #   orc-island hook <source> < hook-input.json   forward an agent hook event (Claude Code: source claude-code)
     #   orc-island send '<json>'                     send one message, see IslandIngress.swift for the fields
     SOCK="$HOME/Library/Application Support/\#(AppIdentity.folderName)/island.sock"

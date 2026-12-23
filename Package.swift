@@ -9,7 +9,7 @@ let package = Package(
     ],
     products: [
         .executable(name: "Orc", targets: ["Orc"]),
-        .executable(name: "ChubiMediaHost", targets: ["ChubiMediaHost"])
+        .executable(name: "CapybaraMediaHost", targets: ["CapybaraMediaHost"])
     ],
     dependencies: [
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0"),
@@ -25,8 +25,8 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "ChubiMediaHost",
-            path: "Sources/ChubiMediaHost"
+            name: "CapybaraMediaHost",
+            path: "Sources/CapybaraMediaHost"
         ),
         .testTarget(
             name: "OrcTests",

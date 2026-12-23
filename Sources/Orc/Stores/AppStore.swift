@@ -681,9 +681,9 @@ final class AppStore: ObservableObject {
         persistence.stateURL.deletingLastPathComponent()
     }
 
-    /// The apps Chubi ships: `Contents/Resources/Apps/<folder>` in the bundle, read only. Each app is an island page
+    /// The apps Capybara ships: `Contents/Resources/Apps/<folder>` in the bundle, read only. Each app is an island page
     /// with its own manifest; the source lives in the repo's `Apps/` folder (see docs/apps.md).
-    /// `CHUBI_APPS_DIR` points at another bundled-app source while developing.
+    /// `CAPYBARA_APPS_DIR` points at another bundled-app source while developing.
     var appsRootURL: URL {
         if let override = Self.appsDirectoryOverride { return override }
         return (Bundle.main.resourceURL ?? URL(fileURLWithPath: Bundle.main.bundlePath))
@@ -695,7 +695,7 @@ final class AppStore: ObservableObject {
     }
 
     nonisolated static var appsDirectoryOverride: URL? {
-        guard let path = ProcessInfo.processInfo.environment["CHUBI_APPS_DIR"], !path.isEmpty else { return nil }
+        guard let path = ProcessInfo.processInfo.environment["CAPYBARA_APPS_DIR"], !path.isEmpty else { return nil }
         return URL(fileURLWithPath: (path as NSString).expandingTildeInPath, isDirectory: true)
     }
 

@@ -5,7 +5,7 @@ An integration is one outside app or system event shown in the notch. Each is on
 ## Pieces
 
 - `Integration` (Integration.swift): `id` (stable, never renamed), `name`, `icon`, `summary`, `category`, `auth`, `isAuthorized`, `authorize()`, `disconnect()`.
-  - `auth`: `.none` (system events), `.permission` (a macOS prompt), `.token(help:url:)` (a personal token the user pastes; saved by `IntegrationCredentials` in a 0600 file under `Chubi/Credentials`).
+  - `auth`: `.none` (system events), `.permission` (a macOS prompt), `.token(help:url:)` (a personal token the user pastes; saved by `IntegrationCredentials` in a 0600 file under `Capybara/Credentials`).
 - `TaskIntegration`: adds `fetchTasks() -> [IntegrationTask]` and `complete(id)`. The runner (`IntegrationRunner`) polls every 60 s and on wake, turns tasks into island rows with `TaskRows` (one activity per task, source = `sourceID`), and routes the Done and Open buttons back.
 - Other kinds (calendar events, now playing, battery) publish their own activities with `IslandService.shared.update(appID: sourceID, key:, content:)`; add a protocol next to `TaskIntegration` when a second integration of the same shape appears.
 - Settings → Integrations lists every registered integration by category, with the switch, permission button or token field. Nothing else to write for the UI.
@@ -31,7 +31,7 @@ The card lifts from the app's frontmost window (else a small card at the top cen
 
 - Event or timer sources conform to `StatusIntegration` (`start`/`stop`; see `SpotifyIntegration`, `BrowserMusicIntegration`).
 - A `TaskIntegration` sets `flyBundleIDs` and a task new since the last poll flies in (the first poll never does).
-- Browser media comes through the Chubi extension (`browser-extension/`, `BrowserMediaBridge`); see its README.
+- Browser media comes through the Capybara extension (`browser-extension/`, `BrowserMediaBridge`); see its README.
 
 ## Claude artifacts
 
@@ -40,9 +40,9 @@ Settings → Integrations → Tasks, off until switched on) plus `browser-extens
 claude.ai). The artifact runs in an iframe and talks to the top window:
 
 ```js
-top.postMessage({ __chubiArtifact: 'hello' }, '*')   // is the extension there? answer: { __chubi: 'artifactState', ready: true, running }
-top.postMessage({ __chubiArtifact: 'start', id, title, rect: {x, y, w, h}, inner: {w: innerWidth, h: innerHeight} }, '*')
-top.postMessage({ __chubiArtifact: 'stop' }, '*')
+top.postMessage({ __capybaraArtifact: 'hello' }, '*')   // is the extension there? answer: { __capybara: 'artifactState', ready: true, running }
+top.postMessage({ __capybaraArtifact: 'start', id, title, rect: {x, y, w, h}, inner: {w: innerWidth, h: innerHeight} }, '*')
+top.postMessage({ __capybaraArtifact: 'stop' }, '*')
 ```
 
 `rect` is the clicked button in the artifact's own viewport; the card flies from it. The page hears `artifactState` again when the

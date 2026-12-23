@@ -1,4 +1,4 @@
-// Shared state and flights go through the running Chubi app (its user-only Unix socket). The app is the one
+// Shared state and flights go through the running Capybara app (its user-only Unix socket). The app is the one
 // writer: it orders writes, tells the miniapp's open pages at once and plays flights.
 const { createConnection } = require('node:net');
 const { join } = require('node:path');
@@ -13,8 +13,8 @@ const flightKeys = ['title', 'subtitle', 'icon', 'tint', 'trailing', 'endsAt'];
 const isObject = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const flightOptions = value => Object.fromEntries(flightKeys.filter(key => value[key] != null).map(key => [key, value[key]]));
 
-function chubiBridge(home, { timeout = 5000 } = {}) {
-  const path = join(home, 'Library', 'Application Support', 'Chubi', 'island.sock');
+function capybaraBridge(home, { timeout = 5000 } = {}) {
+  const path = join(home, 'Library', 'Application Support', 'Capybara', 'island.sock');
 
   function send(message) {
     return new Promise((resolve, reject) => {
@@ -22,7 +22,7 @@ function chubiBridge(home, { timeout = 5000 } = {}) {
       const socket = createConnection(path);
       const fail = reason => {
         socket.destroy();
-        reject(new Error(`Chubi is not running or did not answer (${reason}). Open Chubi and try again.`));
+        reject(new Error(`Capybara is not running or did not answer (${reason}). Open Capybara and try again.`));
       };
       socket.setTimeout(timeout, () => fail('timeout'));
       socket.on('error', error => fail(error.code ?? error.message));
@@ -37,9 +37,9 @@ function chubiBridge(home, { timeout = 5000 } = {}) {
         }
         if (reply.ok && isObject(reply.result)) return resolve(reply.result);
         if (/^(source must|unknown op)/.test(reply.error ?? '')) {
-          return reject(new Error('This Chubi version is too old for live sync. Update and reopen Chubi.'));
+          return reject(new Error('This Capybara version is too old for live sync. Update and reopen Capybara.'));
         }
-        reject(new Error(reply.error ?? 'Chubi refused the request.'));
+        reject(new Error(reply.error ?? 'Capybara refused the request.'));
       });
     });
   }
@@ -52,7 +52,7 @@ function chubiBridge(home, { timeout = 5000 } = {}) {
       const seconds = Math.min(Math.max(Number(wait) || 0, 0), maxWait);
       const deadline = Date.now() + seconds * 1000;
       for (;;) {
-        const result = await send({ op: 'chubi-app', id, method: 'artifactSyncRead' });
+        const result = await send({ op: 'capybara-app', id, method: 'artifactSyncRead' });
         if (!since || result.revision !== since || Date.now() >= deadline || signal?.aborted) return result;
         await sleep(pollEvery);
       }
@@ -65,7 +65,7 @@ function chubiBridge(home, { timeout = 5000 } = {}) {
       const params = { state };
       if (typeof expectedRevision === 'string') params.expectedRevision = expectedRevision;
       if (isObject(flight)) params.flight = flightOptions(flight);
-      return send({ op: 'chubi-app', id, method: 'artifactSyncWrite', params });
+      return send({ op: 'capybara-app', id, method: 'artifactSyncWrite', params });
     },
 
     async fly(options = {}) {
@@ -74,4 +74,4 @@ function chubiBridge(home, { timeout = 5000 } = {}) {
   };
 }
 
-module.exports = { chubiBridge };
+module.exports = { capybaraBridge };

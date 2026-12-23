@@ -2,24 +2,24 @@
 // (it flies in from the block, like a song or a Productive timer does). The running block is highlighted in the page with
 // a clock after its text; click the clock, the button again, or Stop in the notch to end it. One timer per tab.
 //
-// Check it is running: the <html> element gets data-chubi-notion="ready" and the console says "Chubi: Notion play
-// button ready". Hover a block: data-chubi-notion-block shows the id it picked.
+// Check it is running: the <html> element gets data-capybara-notion="ready" and the console says "Capybara: Notion play
+// button ready". Hover a block: data-capybara-notion-block shows the id it picked.
 (() => {
-  if (window.top !== window || window.__chubiNotion) return;
-  window.__chubiNotion = true;
+  if (window.top !== window || window.__capybaraNotion) return;
+  window.__capybaraNotion = true;
   const root = document.documentElement;
-  root.setAttribute('data-chubi-notion', 'ready');
-  try { console.info('Chubi: Notion play button ready'); } catch { }
+  root.setAttribute('data-capybara-notion', 'ready');
+  try { console.info('Capybara: Notion play button ready'); } catch { }
 
-  const BUTTON_ID = 'chubi-notion-play';
-  const CLOCK_ID = 'chubi-notion-clock';
+  const BUTTON_ID = 'capybara-notion-play';
+  const CLOCK_ID = 'capybara-notion-clock';
   const ACCENT = '#7B6CF6';
   const PLAY = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3.2v9.6a.6.6 0 0 0 .92.5l7.4-4.8a.6.6 0 0 0 0-1L5.92 2.7A.6.6 0 0 0 5 3.2z" fill="currentColor"/></svg>';
   const STOP = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2" fill="currentColor"/></svg>';
 
   const style = document.createElement('style');
   style.textContent =
-    `[data-chubi-active]{background:rgba(123,108,246,.14)!important;border-radius:6px;box-shadow:inset 3px 0 0 ${ACCENT};}` +
+    `[data-capybara-active]{background:rgba(123,108,246,.14)!important;border-radius:6px;box-shadow:inset 3px 0 0 ${ACCENT};}` +
     `#${BUTTON_ID}{position:fixed;z-index:2147483000;width:24px;height:24px;border-radius:6px;display:none;align-items:center;justify-content:center;` +
     `cursor:pointer;color:rgba(125,125,125,.95);user-select:none;-webkit-user-select:none;transition:background .12s,color .12s;}` +
     `#${BUTTON_ID}:hover{background:rgba(125,125,125,.2);color:rgba(150,150,150,1);}` +
@@ -103,7 +103,7 @@
 
   function show() {
     const b = button();
-    if (!anchor) { b.style.display = 'none'; root.removeAttribute('data-chubi-notion-block'); return; }
+    if (!anchor) { b.style.display = 'none'; root.removeAttribute('data-capybara-notion-block'); return; }
     const on = running(anchor.block);
     b.style.left = Math.max(2, anchor.left - 28) + 'px';
     b.style.top = Math.round(anchor.cy - 12) + 'px';
@@ -111,7 +111,7 @@
     if (on) b.setAttribute('data-running', ''); else b.removeAttribute('data-running');
     b.title = on ? 'Stop the timer' : 'Start a timer in the notch';
     b.style.display = 'flex';
-    root.setAttribute('data-chubi-notion-block', anchor.block.id || '');
+    root.setAttribute('data-capybara-notion-block', anchor.block.id || '');
   }
 
   function update() {
@@ -185,9 +185,9 @@
     startTimer(block.id, block.title, visible(row));
   }
 
-  // MARK: The widget (an Embed block with the task list, served by Chubi on 127.0.0.1)
+  // MARK: The widget (an Embed block with the task list, served by Capybara on 127.0.0.1)
 
-  // The iframe a message came from, when it is Chubi's widget.
+  // The iframe a message came from, when it is Capybara's widget.
   function widgetFrame(source) {
     for (const frame of document.querySelectorAll('iframe')) {
       if (frame.contentWindow !== source) continue;
@@ -198,17 +198,17 @@
 
   window.addEventListener('message', (event) => {
     const d = event.data;
-    if (!d || typeof d !== 'object' || !d.__chubiWidget) return;
+    if (!d || typeof d !== 'object' || !d.__capybaraWidget) return;
     const frame = widgetFrame(event.source);
     if (!frame) return;
-    if (d.__chubiWidget === 'stop') { stopTimer(); return; }
-    if (d.__chubiWidget !== 'start' || typeof d.title !== 'string' || !d.title || !d.rect || !d.inner) return;
+    if (d.__capybaraWidget === 'stop') { stopTimer(); return; }
+    if (d.__capybaraWidget !== 'start' || typeof d.title !== 'string' || !d.title || !d.rect || !d.inner) return;
     // The row's box inside the frame, moved to where the frame sits in the tab (the frame may be scaled by its box).
     const box = frame.getBoundingClientRect();
     const sx = d.inner.w > 0 ? box.width / d.inner.w : 1, sy = d.inner.h > 0 ? box.height / d.inner.h : 1;
     const rect = visible({ left: box.left + d.rect.x * sx, top: box.top + d.rect.y * sy,
                            right: box.left + (d.rect.x + d.rect.w) * sx, bottom: box.top + (d.rect.y + d.rect.h) * sy });
-    try { event.source.postMessage({ __chubi: 'widgetAck' }, '*'); } catch { }
+    try { event.source.postMessage({ __capybara: 'widgetAck' }, '*'); } catch { }
     startTimer(String(d.id || ('widget:' + d.title)), d.title.slice(0, 200), rect);
   });
 
@@ -236,10 +236,10 @@
   // Notion re-renders blocks often: the mark is put back on every tick.
   function mark() {
     const el = timer ? document.querySelector(`[data-block-id="${CSS.escape(timer.blockId)}"]`) : null;
-    for (const other of document.querySelectorAll('[data-chubi-active]')) if (other !== el) other.removeAttribute('data-chubi-active');
+    for (const other of document.querySelectorAll('[data-capybara-active]')) if (other !== el) other.removeAttribute('data-capybara-active');
     const c = clock();
     if (!el) { c.style.display = 'none'; return; }
-    if (!el.hasAttribute('data-chubi-active')) el.setAttribute('data-chubi-active', '');
+    if (!el.hasAttribute('data-capybara-active')) el.setAttribute('data-capybara-active', '');
     const own = ownText(el);
     const target = own ? own.textEl : el;
     // The clock sits right after the text's last line.

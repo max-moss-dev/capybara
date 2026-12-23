@@ -2,9 +2,9 @@ import AppKit
 import SwiftUI
 import WebKit
 
-/// An artifact page Chubi carries itself: it opens in a window of its own, and can be installed as a Chubi app.
+/// An artifact page Capybara carries itself: it opens in a window of its own, and can be installed as a Capybara app.
 struct LocalArtifact: Identifiable, Equatable {
-    /// A Chubi app id: `claude-` and lowercase words.
+    /// A Capybara app id: `claude-` and lowercase words.
     let id: String
     let name: String
     let summary: String
@@ -49,15 +49,15 @@ enum LocalArtifacts {
           <div class="row"><button class="quiet" id="minus">-1</button><button id="plus">+1</button></div>
         </main>
         <script>
-          // Sends a card flying from the pointer into the notch. In Chubi's viewer it goes through the app;
-          // in Claude it uses the Chubi connector (host:Chubi, tool fly_to_notch).
+          // Sends a card flying from the pointer into the notch. In Capybara's viewer it goes through the app;
+          // in Claude it uses the Capybara connector (host:Capybara, tool fly_to_notch).
           async function fly(card) {
             try {
-              const bridge = window.webkit && webkit.messageHandlers && webkit.messageHandlers.chubi;
+              const bridge = window.webkit && webkit.messageHandlers && webkit.messageHandlers.capybara;
               if (bridge) { bridge.postMessage(card); return true; }
               const mcp = window.claude && claude.use ? await claude.use('mcp') : null;
               if (!mcp) return false;
-              const result = (await mcp.callTool('host:Chubi', 'fly_to_notch', card, { cache: false })).payload;
+              const result = (await mcp.callTool('host:Capybara', 'fly_to_notch', card, { cache: false })).payload;
               return Boolean(result && result.played);
             } catch (e) { return false; }
           }
@@ -86,10 +86,10 @@ enum LocalArtifacts {
         """)
 }
 
-/// Writes an artifact into Chubi's `ClaudeApps` folder in the format the Chubi extension for Claude uses, so it shows
-/// in the launcher and Claude (Desktop or Code) can update it later with `save_chubi_app`.
+/// Writes an artifact into Capybara's `ClaudeApps` folder in the format the Capybara extension for Claude uses, so it shows
+/// in the launcher and Claude (Desktop or Code) can update it later with `save_capybara_app`.
 enum ArtifactInstaller {
-    static let marker = "<!-- chubi-name "
+    static let marker = "<!-- capybara-name "
 
     static var root: URL { AppIdentity.supportFolder.appendingPathComponent(ClaudeMiniApps.directoryName, isDirectory: true) }
 
@@ -120,15 +120,15 @@ enum ArtifactInstaller {
     }
 }
 
-/// Hands an artifact to Claude to publish as an artifact of its own (not an app in Chubi).
+/// Hands an artifact to Claude to publish as an artifact of its own (not an app in Capybara).
 enum ArtifactToClaude {
-    static let connector = #"{"mcp":{"servers":[{"server":"host:Chubi","tools":["fly_to_notch"]}]}}"#
+    static let connector = #"{"mcp":{"servers":[{"server":"host:Capybara","tools":["fly_to_notch"]}]}}"#
 
-    /// What Claude is asked: publish this page as an artifact, with the Chubi connector so the page can fly into the notch.
+    /// What Claude is asked: publish this page as an artifact, with the Capybara connector so the page can fly into the notch.
     static func prompt(_ artifact: LocalArtifact) -> String {
         """
         Publish this HTML as a Claude artifact named "\(artifact.name)". Keep the page exactly as it is. \
-        When you publish, declare the capability \(connector) so the page can call the Chubi tool fly_to_notch.
+        When you publish, declare the capability \(connector) so the page can call the Capybara tool fly_to_notch.
 
         ```html
         \(artifact.html)
@@ -172,7 +172,7 @@ final class ArtifactViewerWindow: NSObject, NSWindowDelegate {
         window.contentView = NSHostingView(rootView: ArtifactViewerView(artifact: artifact) { [weak window] in window?.close() })
         window.center()
         self.window = window
-        // Chubi has no Dock icon; it takes the regular policy while the window is open, so the window can come forward.
+        // Capybara has no Dock icon; it takes the regular policy while the window is open, so the window can come forward.
         NSApp.setActivationPolicy(.regular)
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
@@ -228,7 +228,7 @@ private struct ArtifactWebView: NSViewRepresentable {
     let html: String
     let fly: @MainActor ([String: Any]) -> Void
 
-    /// Receives `webkit.messageHandlers.chubi.postMessage(card)` from the page.
+    /// Receives `webkit.messageHandlers.capybara.postMessage(card)` from the page.
     final class Bridge: NSObject, WKScriptMessageHandler {
         let fly: @MainActor ([String: Any]) -> Void
         init(fly: @escaping @MainActor ([String: Any]) -> Void) { self.fly = fly }
@@ -240,7 +240,7 @@ private struct ArtifactWebView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
-        configuration.userContentController.add(Bridge(fly: fly), name: "chubi")
+        configuration.userContentController.add(Bridge(fly: fly), name: "capybara")
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.setValue(false, forKey: "drawsBackground")
         view.loadHTMLString(html, baseURL: nil)

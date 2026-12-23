@@ -116,7 +116,7 @@ enum TryOnImport {
     /// The most products one drop sends.
     static let maxProducts = 6
     static let pictureExtensions: Set<String> = ["png", "jpg", "jpeg", "webp", "heic", "gif", "tiff", "tif", "bmp", "avif"]
-    private static let tempFolder = FileManager.default.temporaryDirectory.appendingPathComponent("chubi-tryon", isDirectory: true)
+    private static let tempFolder = FileManager.default.temporaryDirectory.appendingPathComponent("capybara-tryon", isDirectory: true)
 
     static func isPicture(_ item: IslandDropItem) -> Bool {
         switch item {
@@ -151,7 +151,7 @@ enum TryOnImport {
         }
     }
 
-    /// Every picture in a drop onto one of Chubi's own pages (several products at once).
+    /// Every picture in a drop onto one of Capybara's own pages (several products at once).
     static func files(from providers: [NSItemProvider]) async -> [URL] {
         var found: [URL] = []
         for provider in providers.prefix(maxProducts) {
@@ -160,7 +160,7 @@ enum TryOnImport {
         return found
     }
 
-    /// A picture file from something dragged inside Chubi's own pages (a drop on a tile).
+    /// A picture file from something dragged inside Capybara's own pages (a drop on a tile).
     static func file(from providers: [NSItemProvider]) async -> URL? {
         let manager = FileManager.default
         try? manager.createDirectory(at: tempFolder, withIntermediateDirectories: true)

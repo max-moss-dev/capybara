@@ -6,7 +6,7 @@ const appIDPattern = '^claude-[a-z0-9]+(?:-[a-z0-9]+)*$';
 const appID = new RegExp(appIDPattern);
 const maxBytes = 2_000_000;
 const filename = 'island.html';
-const marker = '<!-- chubi-name ';
+const marker = '<!-- capybara-name ';
 
 function validID(id) {
   return typeof id === 'string' && id.length <= 64 && appID.test(id) && !/[\r\n]/.test(id);
@@ -23,7 +23,7 @@ async function realDirectory(path, create) {
     if (error.code !== 'EEXIST') throw error;
   });
   try {
-    if (!(await lstat(path)).isDirectory()) throw new Error('Chubi app folders must be real directories.');
+    if (!(await lstat(path)).isDirectory()) throw new Error('Capybara app folders must be real directories.');
     return true;
   } catch (error) {
     if (error.code === 'ENOENT') return false;
@@ -34,11 +34,11 @@ async function realDirectory(path, create) {
 function appStore(home) {
   const library = join(home, 'Library');
   const support = join(library, 'Application Support');
-  const chubiRoot = join(support, 'Chubi');
-  const root = join(chubiRoot, 'ClaudeApps');
+  const capybaraRoot = join(support, 'Capybara');
+  const root = join(capybaraRoot, 'ClaudeApps');
 
   async function ready(create = false) {
-    for (const folder of [library, support, chubiRoot, root]) {
+    for (const folder of [library, support, capybaraRoot, root]) {
       if (!(await realDirectory(folder, create))) return false;
     }
     return true;
@@ -111,7 +111,7 @@ function appStore(home) {
       if (mode === 'update') await readPage(id);
 
       // Readers see a complete page (including its title) even if a save is interrupted.
-      const staging = await mkdtemp(join(mode === 'update' ? folder : root, '.chubi-'));
+      const staging = await mkdtemp(join(mode === 'update' ? folder : root, '.capybara-'));
       try {
         const staged = join(staging, filename);
         await writeFile(staged, page, { mode: 0o600, flag: 'wx' });

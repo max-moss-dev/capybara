@@ -2,27 +2,27 @@ import AppKit
 import CryptoKit
 import Foundation
 
-/// A one-time move of what this Mac holds under the app's previous identity to the Chubi one. It runs at launch, before
+/// A one-time move of what this Mac holds under the app's previous identity to the Capybara one. It runs at launch, before
 /// anything reads settings or creates a folder. This file and its test are the only places that name the previous
-/// identity: both can be deleted once every Mac that ran the old build has started Chubi.
+/// identity: both can be deleted once every Mac that ran the old build has started Capybara.
 ///
 /// Nothing is deleted or overwritten. A data folder that appeared under the new name before the old data moved (a test
 /// run, say) is set aside, so the real data takes its place; other leftovers merge, and where both an old and a new file
 /// exist, both stay. Files of other apps that are edited (the Claude Code and Codex hook settings) are copied to
-/// `<name>.pre-chubi` first.
+/// `<name>.pre-capybara` first.
 struct IdentityMigration {
-    static let oldName = "NotchApps"
-    static let oldBundleID = "app.notchapps.mac"
-    static let oldHostName = "app.notchapps.media"
-    static let oldSourceSeed = "notchapps.integration."
-    static let newSourceSeed = "chubi.integration."
-    static let oldPageMarker = "<!-- notchapps-name "
-    static let newPageMarker = "<!-- chubi-name "
+    static let oldName = "Chubi"
+    static let oldBundleID = "app.chubi.mac"
+    static let oldHostName = "app.chubi.media"
+    static let oldSourceSeed = "chubi.integration."
+    static let newSourceSeed = "capybara.integration."
+    static let oldPageMarker = "<!-- chubi-name "
+    static let newPageMarker = "<!-- capybara-name "
     static let doneKey = "identityMigrationDone"
     /// The integrations that existed under the previous identity: their island sources are saved by id.
     static let integrationIDs = ["reminders", "todoist", "productive", "productive-timer", "notion", "notion-timer",
                                  "artifact-timer", "spotify", "browsermusic"]
-    /// Tied to a grant macOS gave the old identity: Chubi has to ask again.
+    /// Tied to a grant macOS gave the old identity: Capybara has to ask again.
     static let defaultsLeftBehind: Set<String> = ["screenCaptureRequestGeneration"]
 
     struct Report {
@@ -86,7 +86,7 @@ struct IdentityMigration {
         return gone(within: 5)
     }
 
-    /// Copies the old settings; a value Chubi already has wins.
+    /// Copies the old settings; a value Capybara already has wins.
     static func adopt(_ old: [String: Any], into defaults: UserDefaults) {
         for (key, value) in old where !defaultsLeftBehind.contains(key) && defaults.object(forKey: key) == nil {
             defaults.set(value, forKey: key)
@@ -178,7 +178,7 @@ struct IdentityMigration {
         guard changed != text else { return }
         do {
             let permissions = try manager.attributesOfItem(atPath: file.path)[.posixPermissions]
-            let copy = file.appendingPathExtension("pre-chubi")
+            let copy = file.appendingPathExtension("pre-capybara")
             if backup, !exists(copy) { try manager.copyItem(at: file, to: copy) }
             try Data(changed.utf8).write(to: file, options: .atomic)
             if let permissions { try manager.setAttributes([.posixPermissions: permissions], ofItemAtPath: file.path) }
@@ -221,13 +221,14 @@ struct IdentityMigration {
         }
     }
 
-    /// The first line of a mini app Claude installed holds its name.
+    /// The first line of a mini app Claude installed holds its name, and its code talks to the app through a bridge that
+    /// carries the app's name (`window.chubi`, `chubi.island`): both follow the new name.
     private func rewritePageMarkers(in root: URL, _ report: inout Report) {
         let files = manager.enumerator(at: root, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
-        for file in files where file.pathExtension == "html" {
+        for file in files where ["html", "js", "css"].contains(file.pathExtension) {
             rewrite(file, &report) { text in
-                guard text.hasPrefix(Self.oldPageMarker) else { return text }
-                return Self.newPageMarker + text.dropFirst(Self.oldPageMarker.count)
+                text.replacingOccurrences(of: Self.oldName.lowercased(), with: AppIdentity.name.lowercased())
+                    .replacingOccurrences(of: Self.oldName, with: AppIdentity.name)
             }
         }
     }

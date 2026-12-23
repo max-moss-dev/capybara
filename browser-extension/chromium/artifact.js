@@ -2,18 +2,18 @@
 // claude.ai; it posts a message to the top window and this script (top frame only) turns it into a timer, like Notion's
 // play button does: the card flies from the button that was clicked.
 //
-//   top.postMessage({ __chubiArtifact: 'hello' }, '*')                      -> answer: { __chubi: 'artifactState', ready: true, running }
-//   top.postMessage({ __chubiArtifact: 'start', id, title, rect, inner }, '*')   rect: the clicked box in the artifact's
+//   top.postMessage({ __capybaraArtifact: 'hello' }, '*')                      -> answer: { __capybara: 'artifactState', ready: true, running }
+//   top.postMessage({ __capybaraArtifact: 'start', id, title, rect, inner }, '*')   rect: the clicked box in the artifact's
 //                                                                                 own viewport, inner: its { w, h }
-//   top.postMessage({ __chubiArtifact: 'stop' }, '*')
+//   top.postMessage({ __capybaraArtifact: 'stop' }, '*')
 //
-// The artifact hears back with { __chubi: 'artifactState', ready: true, running: <id>|null } whenever the timer starts or
+// The artifact hears back with { __capybara: 'artifactState', ready: true, running: <id>|null } whenever the timer starts or
 // stops (also when Stop is pressed in the notch). One timer per tab.
-// Check it is running: the <html> element gets data-chubi-artifact="ready".
+// Check it is running: the <html> element gets data-capybara-artifact="ready".
 (() => {
-  if (window.top !== window || window.__chubiArtifact) return;
-  window.__chubiArtifact = true;
-  document.documentElement.setAttribute('data-chubi-artifact', 'ready');
+  if (window.top !== window || window.__capybaraArtifact) return;
+  window.__capybaraArtifact = true;
+  document.documentElement.setAttribute('data-capybara-artifact', 'ready');
 
   /** The running timer: { id, title, at }, or null. */
   let timer = null;
@@ -32,7 +32,7 @@
   }
 
   function tell(target) {
-    try { target.postMessage({ __chubi: 'artifactState', ready: true, running: timer ? timer.id : null }, '*'); } catch { }
+    try { target.postMessage({ __capybara: 'artifactState', ready: true, running: timer ? timer.id : null }, '*'); } catch { }
   }
   function tellAll() { for (const w of listeners) tell(w); }
 
@@ -76,13 +76,13 @@
 
   window.addEventListener('message', (event) => {
     const d = event.data;
-    if (!d || typeof d !== 'object' || !d.__chubiArtifact || !event.source) return;
+    if (!d || typeof d !== 'object' || !d.__capybaraArtifact || !event.source) return;
     const frame = frameOf(event.source);
     if (!frame) return;                     // only artifact frames of this page
     listeners.add(event.source);
-    if (d.__chubiArtifact === 'hello') { tell(event.source); return; }
-    if (d.__chubiArtifact === 'stop') { stop(); return; }
-    if (d.__chubiArtifact !== 'start' || typeof d.title !== 'string' || !d.title.trim()) return;
+    if (d.__capybaraArtifact === 'hello') { tell(event.source); return; }
+    if (d.__capybaraArtifact === 'stop') { stop(); return; }
+    if (d.__capybaraArtifact !== 'start' || typeof d.title !== 'string' || !d.title.trim()) return;
     const title = d.title.replace(/\s+/g, ' ').trim().slice(0, 200);
     const id = String(d.id || ('artifact:' + title)).slice(0, 80);
     // The clicked box inside the artifact, moved to where the frame sits in the tab (the frame may be scaled by its box).

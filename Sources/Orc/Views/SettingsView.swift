@@ -121,7 +121,7 @@ struct SettingsView: View {
                     get: { store.settings.islandLaunchGreeting ?? true },
                     set: { store.setIslandSwitch(\.islandLaunchGreeting, on: $0) }
                 ))
-                note("A handwritten hello that shrinks into the notch when Chubi starts. Click or press a key to skip it.")
+                note("A handwritten hello that shrinks into the notch when Capybara starts. Click or press a key to skip it.")
             }
             section("Apps in the island") {
                 let apps = IslandService.shared.islandCapableApps(in: store)
@@ -196,7 +196,7 @@ struct SettingsView: View {
         }
     }
 
-    /// The apps Chubi ships. They live in the island; the switches for which ones show are under Island.
+    /// The apps Capybara ships. They live in the island; the switches for which ones show are under Island.
     private var appsSection: some View {
         section("Apps") {
             ForEach(store.runtimeWebApps, id: \.id) { app in

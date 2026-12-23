@@ -110,7 +110,7 @@
     </div>
   </header>
 
-  <div class="link" id="link" data-state="wait" role="status">Looking for the Chubi extension…</div>
+  <div class="link" id="link" data-state="wait" role="status">Looking for the Capybara extension…</div>
 
   <form id="addForm" autocomplete="off">
     <input type="text" id="newTask" placeholder="Add a task" aria-label="New task" maxlength="120">
@@ -146,7 +146,7 @@
   /** The running timer: { id, at } (ms), or null. Kept by this page; the extension reports when the notch stops it. */
   let running = null;
   let linked = false;
-  /** The Claude desktop app's API, when this page runs in its installed app window (it can run `open chubi://…`). */
+  /** The Claude desktop app's API, when this page runs in its installed app window (it can run `open capybara://…`). */
   let desk = null;
 
   function load() {
@@ -166,7 +166,7 @@
   }
   const elapsed = () => (running ? (Date.now() - running.at) / 1000 : 0);
 
-  // MARK: Chubi extension (messages to the top window; answers come back as { __chubi: 'artifactState' })
+  // MARK: Capybara extension (messages to the top window; answers come back as { __capybara: 'artifactState' })
 
   function post(message) {
     const targets = new Set([window.top, window.parent]);
@@ -176,14 +176,14 @@
   function setLink(state, extra) {
     const el = $('link');
     el.dataset.state = state;
-    el.textContent = state === 'on' ? 'Connected to Chubi through the browser extension. Timers start in the notch.'
-      : state === 'desktop' ? 'Connected to Chubi through the desktop app. Timers start in the notch; Stop in the notch will not stop the clock here.'
-      : state === 'off' ? 'No extension or desktop app found. Timer buttons open Chubi through a link, which some viewers block.'
-      : 'Looking for Chubi…';
+    el.textContent = state === 'on' ? 'Connected to Capybara through the browser extension. Timers start in the notch.'
+      : state === 'desktop' ? 'Connected to Capybara through the desktop app. Timers start in the notch; Stop in the notch will not stop the clock here.'
+      : state === 'off' ? 'No extension or desktop app found. Timer buttons open Capybara through a link, which some viewers block.'
+      : 'Looking for Capybara…';
     if (extra) el.append(extra);
   }
 
-  // In the Claude desktop app, once installed as an app, the page may run `open chubi://…` itself.
+  // In the Claude desktop app, once installed as an app, the page may run `open capybara://…` itself.
   const hint = (text) => { $('hint').textContent = text; };
   async function findDesktop() {
     try {
@@ -206,14 +206,14 @@
 
   window.addEventListener('message', (event) => {
     const d = event.data;
-    if (!d || d.__chubi !== 'artifactState') return;
+    if (!d || d.__capybara !== 'artifactState') return;
     if (!linked) { linked = true; setLink('on'); }
     // Stop in the notch (or in another tab) ends the timer here too.
     if (running && d.running !== running.id) stopLocal();
     render();
   });
 
-  post({ __chubiArtifact: 'hello' });
+  post({ __capybaraArtifact: 'hello' });
   setTimeout(() => { if (!linked && !desk) setLink('off', offerInstall); }, 1500);
 
   // MARK: Timer
@@ -226,10 +226,10 @@
     save();
   }
 
-  // Without the extension the timer button is a link (chubi://timer/...) that the browser or the Claude app hands to
-  // Chubi; with it, the click is intercepted and the message above carries the button's position for the fly-in.
-  function startHref(task) { return 'chubi://timer/start?title=' + encodeURIComponent(task.title); }
-  const STOP_HREF = 'chubi://timer/stop';
+  // Without the extension the timer button is a link (capybara://timer/...) that the browser or the Claude app hands to
+  // Capybara; with it, the click is intercepted and the message above carries the button's position for the fly-in.
+  function startHref(task) { return 'capybara://timer/start?title=' + encodeURIComponent(task.title); }
+  const STOP_HREF = 'capybara://timer/stop';
 
   // The desktop app runs a fixed program with the link as its one argument: no shell, nothing else.
   function openLink(href) {
@@ -245,7 +245,7 @@
     if (!task || task.done) { event.preventDefault(); return; }
     if (running && running.id === id) {
       stopLocal();
-      if (linked) { event.preventDefault(); post({ __chubiArtifact: 'stop' }); }
+      if (linked) { event.preventDefault(); post({ __capybaraArtifact: 'stop' }); }
       else if (desk) { event.preventDefault(); openLink(STOP_HREF); }
       render();
       return;
@@ -257,7 +257,7 @@
       event.preventDefault();
       const r = button.getBoundingClientRect();
       post({
-        __chubiArtifact: 'start', id, title: task.title,
+        __capybaraArtifact: 'start', id, title: task.title,
         rect: { x: r.left, y: r.top, w: r.width, h: r.height },
         inner: { w: innerWidth, h: innerHeight },
       });
@@ -280,7 +280,7 @@
       check.setAttribute('aria-checked', String(task.done)); check.setAttribute('aria-label', 'Done: ' + task.title);
       check.innerHTML = TICK;
       check.addEventListener('click', () => {
-        if (running && running.id === task.id) { stopLocal(); post({ __chubiArtifact: 'stop' }); }
+        if (running && running.id === task.id) { stopLocal(); post({ __capybaraArtifact: 'stop' }); }
         task.done = !task.done; save(); render();
       });
 

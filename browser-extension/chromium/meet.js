@@ -1,7 +1,7 @@
-// Google Meet: tells Chubi when this tab is in a call (joined, not the lobby), so the Time app can log meeting time.
+// Google Meet: tells Capybara when this tab is in a call (joined, not the lobby), so the Time app can log meeting time.
 (() => {
-  if (window.top !== window || window.__chubiMeet) return;
-  window.__chubiMeet = true;
+  if (window.top !== window || window.__capybaraMeet) return;
+  window.__capybaraMeet = true;
   // A call lives at meet.google.com/abc-defg-hij; the home page, the lobby of a finished call and landing pages do not.
   const CODE = /^\/([a-z]{3}-[a-z]{4}-[a-z]{3})(?:$|[/?])/;
   let last = '';

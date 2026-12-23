@@ -13,10 +13,10 @@ private final class Fixture {
     var flownFor: [UUID?] = []
     var heardBeforeFlight: [Int] = []
 
-    var app: ClaudeChubiBridge.App {
+    var app: ClaudeCapybaraBridge.App {
         .init(id: id, name: "Timer", folder: folder, changed: { self.changes.append($0) })
     }
-    var bridge: ClaudeChubiBridge {
+    var bridge: ClaudeCapybaraBridge {
         .init(app: { $0 == "claude-timer" ? self.app : nil },
               fly: {
                   self.flights.append(($0, $1))
@@ -37,7 +37,7 @@ private final class Fixture {
 }
 
 @MainActor
-struct ClaudeChubiBridgeTests {
+struct ClaudeCapybaraBridgeTests {
     @Test func anAppliedWriteTellsThePagesAndFliesOnlyWhenAsked() throws {
         let fixture = Fixture()
         defer { fixture.cleanUp() }
@@ -100,15 +100,15 @@ struct ClaudeChubiBridgeTests {
         let fixture = Fixture()
         defer { fixture.cleanUp() }
         let refused: [[String: Any]] = [
-            ["op": "chubi-app", "id": "claude-other", "method": "artifactSyncRead"],
-            ["op": "chubi-app", "id": "claude-timer", "method": "getCPUUsage"],
-            ["op": "chubi-app", "id": "claude-timer", "method": "artifactFlight"],
-            ["op": "chubi-app", "method": "artifactSyncRead"],
+            ["op": "capybara-app", "id": "claude-other", "method": "artifactSyncRead"],
+            ["op": "capybara-app", "id": "claude-timer", "method": "getCPUUsage"],
+            ["op": "capybara-app", "id": "claude-timer", "method": "artifactFlight"],
+            ["op": "capybara-app", "method": "artifactSyncRead"],
         ]
         for message in refused { #expect(fixture.reply(message)?["ok"] as? Bool == false) }
-        let read = fixture.reply(["op": "chubi-app", "id": "claude-timer", "method": "artifactSyncRead"])
+        let read = fixture.reply(["op": "capybara-app", "id": "claude-timer", "method": "artifactSyncRead"])
         #expect((read?["result"] as? [String: Any])?["revision"] as? String == "empty")
-        let broken = fixture.reply(["op": "chubi-app", "id": "claude-timer", "method": "artifactSyncWrite"])
+        let broken = fixture.reply(["op": "capybara-app", "id": "claude-timer", "method": "artifactSyncWrite"])
         #expect(broken?["ok"] as? Bool == false)
         #expect(fixture.flights.isEmpty)
     }
@@ -134,7 +134,7 @@ struct ClaudeExtensionSocketTests {
     func theExtensionSavesReadsAndFliesThroughTheSocket() async throws {
         // A short path: a Unix socket's path is limited to about 100 bytes.
         let home = URL(fileURLWithPath: "/tmp/na-\(UUID().uuidString.prefix(8))")
-        let support = home.appendingPathComponent("Library/Application Support/Chubi")
+        let support = home.appendingPathComponent("Library/Application Support/Capybara")
         try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: home) }
         let fixture = Fixture()
@@ -146,19 +146,19 @@ struct ClaudeExtensionSocketTests {
         try server.start()
 
         let script = """
-        const { chubiBridge } = require(process.argv[1]);
-        const chubi = chubiBridge(process.argv[2]), id = 'claude-timer';
+        const { capybaraBridge } = require(process.argv[1]);
+        const capybara = capybaraBridge(process.argv[2]), id = 'claude-timer';
         (async () => {
-          const empty = await chubi.read({ id });
-          const saved = await chubi.write({ id, state: { name: 'Фокус 🍅', ts: 1 }, flight: { title: 'Go' } });
-          const read = await chubi.read({ id });
-          const flown = await chubi.fly({ title: 'Only a flight' });
-          const refused = await chubi.read({ id: 'claude-other' }).catch(error => error.message);
+          const empty = await capybara.read({ id });
+          const saved = await capybara.write({ id, state: { name: 'Фокус 🍅', ts: 1 }, flight: { title: 'Go' } });
+          const read = await capybara.read({ id });
+          const flown = await capybara.fly({ title: 'Only a flight' });
+          const refused = await capybara.read({ id: 'claude-other' }).catch(error => error.message);
           console.log(JSON.stringify({ empty, saved, read, flown, refused }));
         })();
         """
         let output = try await run(Self.node!, ["-e", script,
-                                                Self.repository.appendingPathComponent("claude-desktop/server/chubi.js").path,
+                                                Self.repository.appendingPathComponent("claude-desktop/server/capybara.js").path,
                                                 home.path])
         let result = try #require(try JSONSerialization.jsonObject(with: output) as? [String: Any])
         func part(_ key: String) -> [String: Any]? { result[key] as? [String: Any] }

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import Orc
 
-/// The apps Chubi ships (repo `Apps/`, copied into the bundle): each must load as an island-only app.
+/// The apps Capybara ships (repo `Apps/`, copied into the bundle): each must load as an island-only app.
 @Suite struct BundledAppsTests {
     private var appsFolder: URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -37,7 +37,7 @@ import Testing
         #expect(Set(NativeApp.launcherOrder) == names)
     }
 
-    @Test func pagesUseTheChubiBridgeOnly() throws {
+    @Test func pagesUseTheCapybaraBridgeOnly() throws {
         for folder in try folders() {
             let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?
                 .compactMap { $0 as? URL }.filter { ["js", "html"].contains($0.pathExtension) } ?? []
@@ -63,12 +63,12 @@ import Testing
         // Chosen but not running: the default owner (this app) draws, even with Orc running.
         #expect(!RivalNotchPanels.yields(owner: "alcove", running: ["Orc"]))
         #expect(!RivalNotchPanels.yields(owner: nil, running: ["Orc"]))
-        #expect(!RivalNotchPanels.yields(owner: "chubi", running: ["Orc"]))
+        #expect(!RivalNotchPanels.yields(owner: "capybara", running: ["Orc"]))
     }
 
     @Test func nobodysChoiceIsSentAsThisApp() {
         // Nobody chose: this app, older than any real choice.
-        #expect(RivalNotchPanels.current(owner: nil, at: nil) == ("chubi", 1))
+        #expect(RivalNotchPanels.current(owner: nil, at: nil) == ("capybara", 1))
         #expect(RivalNotchPanels.current(owner: "orc", at: 500) == ("orc", 500))
     }
 }

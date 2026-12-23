@@ -13,7 +13,7 @@ struct BrowserMedia: Equatable, Sendable {
 
 /// What plays in a browser. macOS has no public API to read what another app plays (the system Now Playing source is
 /// private and closed to other apps from macOS 15.4), so there are two ways in:
-/// - The Chubi browser extension (`browser-extension/chromium`, through `BrowserMediaBridge`): any site's Media
+/// - The Capybara browser extension (`browser-extension/chromium`, through `BrowserMediaBridge`): any site's Media
 ///   Session (title, artist, cover), real play/pause state, and Play/Pause/Next buttons in the island. Preferred.
 /// - Without it, the browsers' own scripting: the address and title of YouTube tabs (one Automation prompt per
 ///   browser), with title and artist from YouTube's oEmbed. No pause state, no buttons.
@@ -84,7 +84,7 @@ final class BrowserMusicIntegration: StatusIntegration {
     func authorize() async throws {
         for browser in Self.browsers where Self.isRunning(browser) {
             let (_, error) = Self.run("tell application \"\(browser.appName)\" to return name")
-            if error == -1743 { throw IntegrationError.server("Allow Chubi to control \(browser.appName) in System Settings → Privacy & Security → Automation.") }
+            if error == -1743 { throw IntegrationError.server("Allow Capybara to control \(browser.appName) in System Settings → Privacy & Security → Automation.") }
         }
     }
 
@@ -170,7 +170,7 @@ final class BrowserMusicIntegration: StatusIntegration {
             return IntegrationSetup(note: "Browser extension connected.", button: nil, run: nil)
         }
         return IntegrationSetup(
-            note: "For play, pause and next, add the Chubi extension: open chrome://extensions (dia://extensions, arc://extensions), turn on Developer mode, Load unpacked, and pick the folder.",
+            note: "For play, pause and next, add the Capybara extension: open chrome://extensions (dia://extensions, arc://extensions), turn on Developer mode, Load unpacked, and pick the folder.",
             button: "Show extension folder",
             run: {
                 let folder = Bundle.main.resourceURL?.appendingPathComponent("BrowserExtension")

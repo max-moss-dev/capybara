@@ -7,7 +7,7 @@ import Testing
     private let manager = FileManager.default
 
     private func makeHome() throws -> URL {
-        let home = manager.temporaryDirectory.appendingPathComponent("chubi-migration-\(UUID().uuidString)", isDirectory: true)
+        let home = manager.temporaryDirectory.appendingPathComponent("capybara-migration-\(UUID().uuidString)", isDirectory: true)
         try manager.createDirectory(at: home, withIntermediateDirectories: true)
         return home
     }
@@ -26,21 +26,21 @@ import Testing
         IdentityMigration(home: home, codexHome: home.appendingPathComponent(".codex"))
     }
 
-    @Test func dataSettingsAndHooksMoveToChubi() throws {
+    @Test func dataSettingsAndHooksMoveToCapybara() throws {
         let home = try makeHome()
         defer { try? manager.removeItem(at: home) }
-        let old = "Library/Application Support/NotchApps", new = "Library/Application Support/Chubi"
-        let oldID = IdentityMigration.sourceID(seed: "notchapps.integration.spotify").uuidString
-        let newID = IdentityMigration.sourceID(seed: "chubi.integration.spotify").uuidString
-        try write(#"{"quiet":["\#(oldID)"],"file":"\#(home.path)/Library/Application Support/NotchApps/Files/a.txt","escaped":"\/Movies\/NotchApps\/a.mov","url":"file:///Users/x/Library/Application%20Support/NotchApps/Files","other":"Movies/NotchApps-old"}"#,
+        let old = "Library/Application Support/Chubi", new = "Library/Application Support/Capybara"
+        let oldID = IdentityMigration.sourceID(seed: "chubi.integration.spotify").uuidString
+        let newID = IdentityMigration.sourceID(seed: "capybara.integration.spotify").uuidString
+        try write(#"{"quiet":["\#(oldID)"],"file":"\#(home.path)/Library/Application Support/Chubi/Files/a.txt","escaped":"\/Movies\/Chubi\/a.mov","url":"file:///Users/x/Library/Application%20Support/Chubi/Files","other":"Movies/Chubi-old"}"#,
                   "\(old)/state.json", in: home)
-        try write("<!-- notchapps-name VGltZXI= -->\n<p>timer</p>", "\(old)/ClaudeApps/claude-timer/index.html", in: home)
+        try write("<!-- chubi-name VGltZXI= -->\n<p>timer</p>", "\(old)/ClaudeApps/claude-timer/index.html", in: home)
         try write("socket", "\(old)/island.sock", in: home)
-        try write("log", "Library/Logs/NotchApps/orc.log", in: home)
-        try write("picture", "Pictures/NotchApps/shot.png", in: home)
-        try write("storage", "Library/WebKit/app.notchapps.mac/WebsiteData/LocalStorage/a", in: home)
-        try write("{}", "Library/Application Support/Google/Chrome/NativeMessagingHosts/app.notchapps.media.json", in: home)
-        let mine = #""$HOME/Library/Application Support/NotchApps/bin/orc-island" hook claude-code"#
+        try write("log", "Library/Logs/Chubi/orc.log", in: home)
+        try write("picture", "Pictures/Chubi/shot.png", in: home)
+        try write("storage", "Library/WebKit/app.chubi.mac/WebsiteData/LocalStorage/a", in: home)
+        try write("{}", "Library/Application Support/Google/Chrome/NativeMessagingHosts/app.chubi.media.json", in: home)
+        let mine = #""$HOME/Library/Application Support/Chubi/bin/orc-island" hook claude-code"#
         let orc = #""$HOME/Library/Application Support/OrcPM/bin/orc-island" hook claude-code"#
         let settings = try JSONSerialization.data(withJSONObject: ["hooks": ["Stop": [["hooks": [["command": mine], ["command": orc]]]]]])
         try write(String(decoding: settings, as: UTF8.self), ".claude/settings.json", in: home)
@@ -51,23 +51,23 @@ import Testing
         #expect(report.problems.isEmpty)
         let state = try #require(read("\(new)/state.json", in: home))
         #expect(state.contains(newID) && !state.contains(oldID))
-        #expect(state.contains("Application Support/Chubi/Files/a.txt"))
-        #expect(state.contains(#"\/Movies\/Chubi\/a.mov"#))
-        #expect(state.contains("Application%20Support/Chubi/Files"))
-        #expect(state.contains("Movies/NotchApps-old"), "a folder that only starts with the old name is not ours")
-        #expect(read("\(new)/ClaudeApps/claude-timer/index.html", in: home) == "<!-- chubi-name VGltZXI= -->\n<p>timer</p>")
+        #expect(state.contains("Application Support/Capybara/Files/a.txt"))
+        #expect(state.contains(#"\/Movies\/Capybara\/a.mov"#))
+        #expect(state.contains("Application%20Support/Capybara/Files"))
+        #expect(state.contains("Movies/Chubi-old"), "a folder that only starts with the old name is not ours")
+        #expect(read("\(new)/ClaudeApps/claude-timer/index.html", in: home) == "<!-- capybara-name VGltZXI= -->\n<p>timer</p>")
         #expect(read("\(new)/island.sock", in: home) == nil)
-        #expect(read("Library/Logs/Chubi/orc.log", in: home) == "log")
-        #expect(read("Pictures/Chubi/shot.png", in: home) == "picture")
-        #expect(read("Library/WebKit/app.chubi.mac/WebsiteData/LocalStorage/a", in: home) == "storage")
-        #expect(read("Library/Application Support/Google/Chrome/NativeMessagingHosts/app.notchapps.media.json", in: home) == nil)
+        #expect(read("Library/Logs/Capybara/orc.log", in: home) == "log")
+        #expect(read("Pictures/Capybara/shot.png", in: home) == "picture")
+        #expect(read("Library/WebKit/app.capybara.mac/WebsiteData/LocalStorage/a", in: home) == "storage")
+        #expect(read("Library/Application Support/Google/Chrome/NativeMessagingHosts/app.chubi.media.json", in: home) == nil)
         let updated = home.appendingPathComponent(".claude/settings.json")
         let root = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: updated)) as? [String: Any])
         let groups = (root["hooks"] as? [String: Any])?["Stop"] as? [[String: Any]]
         let commands = (groups?.first?["hooks"] as? [[String: Any]])?.compactMap { $0["command"] as? String }
-        #expect(commands == [mine.replacingOccurrences(of: "NotchApps", with: "Chubi"), orc])
+        #expect(commands == [mine.replacingOccurrences(of: "Chubi", with: "Capybara"), orc])
         #expect(try manager.attributesOfItem(atPath: updated.path)[.posixPermissions] as? Int == 0o600)
-        #expect(read(".claude/settings.json.pre-chubi", in: home)?.contains("NotchApps") == true)
+        #expect(read(".claude/settings.json.pre-capybara", in: home)?.contains("Chubi") == true)
         #expect(!manager.fileExists(atPath: home.appendingPathComponent(old).path))
 
         let again = migration(home).run()
@@ -77,31 +77,31 @@ import Testing
     @Test func realDataReplacesAFolderMadeBeforeTheMove() throws {
         let home = try makeHome()
         defer { try? manager.removeItem(at: home) }
-        try write("real", "Library/Application Support/NotchApps/state.json", in: home)
-        try write("stray", "Library/Application Support/Chubi/state.json", in: home)
+        try write("real", "Library/Application Support/Chubi/state.json", in: home)
+        try write("stray", "Library/Application Support/Capybara/state.json", in: home)
 
         let report = migration(home).run()
 
         #expect(report.problems.isEmpty)
-        #expect(read("Library/Application Support/Chubi/state.json", in: home) == "real")
+        #expect(read("Library/Application Support/Capybara/state.json", in: home) == "real")
         let support = home.appendingPathComponent("Library/Application Support")
-        let aside = try #require(try manager.contentsOfDirectory(atPath: support.path).first { $0.hasPrefix("Chubi.set-aside-") })
+        let aside = try #require(try manager.contentsOfDirectory(atPath: support.path).first { $0.hasPrefix("Capybara.set-aside-") })
         #expect(read("Library/Application Support/\(aside)/state.json", in: home) == "stray")
     }
 
     @Test func leftoversMergeWithoutOverwriting() throws {
         let home = try makeHome()
         defer { try? manager.removeItem(at: home) }
-        try write("old", "Library/Application Support/NotchApps/Files/same.txt", in: home)
-        try write("only old", "Library/Application Support/NotchApps/Files/kept.txt", in: home)
-        try write("new", "Library/Application Support/Chubi/Files/same.txt", in: home)
+        try write("old", "Library/Application Support/Chubi/Files/same.txt", in: home)
+        try write("only old", "Library/Application Support/Chubi/Files/kept.txt", in: home)
+        try write("new", "Library/Application Support/Capybara/Files/same.txt", in: home)
 
         let report = migration(home).run()
 
         #expect(report.problems.isEmpty)
-        #expect(read("Library/Application Support/Chubi/Files/same.txt", in: home) == "new")
-        #expect(read("Library/Application Support/Chubi/Files/kept.txt", in: home) == "only old")
-        #expect(read("Library/Application Support/NotchApps/Files/same.txt", in: home) == "old")
+        #expect(read("Library/Application Support/Capybara/Files/same.txt", in: home) == "new")
+        #expect(read("Library/Application Support/Capybara/Files/kept.txt", in: home) == "only old")
+        #expect(read("Library/Application Support/Chubi/Files/same.txt", in: home) == "old")
     }
 
     @Test func aMacWithoutTheOldAppIsLeftAlone() throws {
@@ -113,7 +113,7 @@ import Testing
     }
 
     @Test func oldSettingsAreCopiedWithoutTheScreenRecordingMark() throws {
-        let suite = "chubi-migration-test-\(UUID().uuidString)"
+        let suite = "capybara-migration-test-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         defaults.set("window", forKey: "recorderTarget")

@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 /// A Claude artifact the notch can open. Claude Desktop keeps no list of a user's artifacts on disk, so this list is
-/// Chubi's own: links added by hand (or by Claude, which can write the file), kept in `artifacts.json`.
+/// Capybara's own: links added by hand (or by Claude, which can write the file), kept in `artifacts.json`.
 struct SavedArtifact: Codable, Identifiable, Equatable {
     /// The artifact's id from its link.
     var id: String

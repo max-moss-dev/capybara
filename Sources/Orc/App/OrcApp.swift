@@ -21,7 +21,7 @@ struct OrcApp: App {
         MenuBarExtra {
             MenuBarView(store: store, updater: updater)
         } label: {
-            Image(nsImage: ChubiGlyph.menuBar)
+            Image(nsImage: CapybaraGlyph.menuBar)
         }
         .menuBarExtraStyle(.menu)
 
@@ -84,16 +84,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         HotKeyService.shared.apply(AppStore.shared.settings)
     }
 
-    /// `chubi://oauth/…` after a "Sign in with" in the browser.
+    /// `capybara://oauth/…` after a "Sign in with" in the browser.
     func application(_ application: NSApplication, open urls: [URL]) {
         Task { @MainActor in
             for url in urls {
-                // chubi://settings opens the island's settings; chubi://settings/integrations (apps, island,
+                // capybara://settings opens the island's settings; capybara://settings/integrations (apps, island,
                 // updates) opens that page of the detailed settings window.
                 if url.host == "settings" {
                     OrcSettings.open(SettingsSection(rawValue: url.lastPathComponent) ?? (url.lastPathComponent == "about" ? .updates : nil))
                 } else if url.host == "timer" {
-                    // chubi://timer/start?title=… from a Claude artifact's timer button (see ArtifactTimerIntegration).
+                    // capybara://timer/start?title=… from a Claude artifact's timer button (see ArtifactTimerIntegration).
                     AppLog.info("Artifact timer link: \(url.absoluteString.prefix(120))", source: "island")
                     let registry = IntegrationRegistry.shared
                     if registry.isEnabled(ArtifactTimerIntegration.id, in: .shared),

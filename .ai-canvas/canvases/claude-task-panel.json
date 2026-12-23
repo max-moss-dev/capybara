@@ -6,7 +6,7 @@
   "order": 9,
   "description": "Клік по будь-якій сесії Claude відкриває ту саму панель; у Claude лише кнопкою Open in Claude",
   "data": {
-    "summary": "2026-11-29. Прохання Max: однакова панель для активних і завершених задач, висота за вмістом, перехід у Claude тільки кнопкою, Recent згорнутий, у панелі видно запит, проєкт і гілку, поточний крок і останні команди. Зроблено в окремій копії cave/chubi-task-panel (гілка claude/chubi-task-panel, без комітів). Деталі: docs/claude-notch.md, Claude Code sessions.",
+    "summary": "2026-11-29. Прохання Max: однакова панель для активних і завершених задач, висота за вмістом, перехід у Claude тільки кнопкою, Recent згорнутий, у панелі видно запит, проєкт і гілку, поточний крок і останні команди. Зроблено в окремій копії capybara/capybara-task-panel (гілка claude/capybara-task-panel, без комітів). Деталі: docs/claude-notch.md, Claude Code sessions.",
     "showProgress": true,
     "tasks": [
       {

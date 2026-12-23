@@ -2,7 +2,7 @@ import AppKit
 import Darwin
 import Foundation
 
-/// What a browser tab plays, as the Chubi browser extension reports it (from the site's Media Session and its
+/// What a browser tab plays, as the Capybara browser extension reports it (from the site's Media Session and its
 /// <video>/<audio>).
 struct BrowserTabMedia: Equatable, Sendable {
     var tab: Int
@@ -28,8 +28,8 @@ struct BrowserTabMedia: Equatable, Sendable {
     var taskID: String?
     /// The budget line (Productive service) a timer without a task logs to.
     var serviceID: String?
-    /// What a Chubi limit hangs on: the Productive task; for a timer without one (a budget line and a note) the line
-    /// plus the note with spacing and case ignored. Limits are a Chubi feature, so every timer can have one.
+    /// What a Capybara limit hangs on: the Productive task; for a timer without one (a budget line and a note) the line
+    /// plus the note with spacing and case ignored. Limits are a Capybara feature, so every timer can have one.
     var limitKey: String {
         if let taskID { return taskID }
         let words = title.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
@@ -83,12 +83,12 @@ struct BrowserFlight: Equatable, Sendable {
 }
 
 /// The app's end of the browser extension: a Unix socket (`media.sock`, 0600) that the extension's native messaging
-/// host (`ChubiMediaHost`, inside the app bundle) keeps open, one JSON object per line both ways. Also writes the
+/// host (`CapybaraMediaHost`, inside the app bundle) keeps open, one JSON object per line both ways. Also writes the
 /// host's manifest into each Chromium browser's NativeMessagingHosts folder, so the extension can reach it.
 @MainActor
 final class BrowserMediaBridge {
     static let shared = BrowserMediaBridge()
-    nonisolated static let hostName = "app.chubi.media"
+    nonisolated static let hostName = "app.capybara.media"
     /// Fixed by the `key` in browser-extension/chromium/manifest.json.
     nonisolated static let extensionID = "mfoneinpnkjmifeemaldhfjakoebkion"
 
@@ -207,7 +207,7 @@ final class BrowserMediaBridge {
     ]
 
     private func installHostManifests() {
-        let host = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/ChubiMediaHost")
+        let host = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/CapybaraMediaHost")
         guard FileManager.default.isExecutableFile(atPath: host.path) else {
             AppLog.warn("Browser extension host missing (not running from the app bundle)", source: "integration")
             return
@@ -234,7 +234,7 @@ final class BrowserMediaBridge {
     nonisolated static func hostManifest(hostPath: String) -> Data? {
         try? JSONSerialization.data(withJSONObject: [
             "name": hostName,
-            "description": "Chubi browser media",
+            "description": "Capybara browser media",
             "path": hostPath,
             "type": "stdio",
             "allowed_origins": ["chrome-extension://\(extensionID)/"],
@@ -299,8 +299,8 @@ final class MediaSocketServer: @unchecked Sendable {
     private let path: String
     private let onLine: @Sendable (Int32, Data) -> Void
     private let onClose: @Sendable (Int32) -> Void
-    private let queue = DispatchQueue(label: "app.chubi.media.socket", attributes: .concurrent)
-    private let writeQueue = DispatchQueue(label: "app.chubi.media.socket.write")
+    private let queue = DispatchQueue(label: "app.capybara.media.socket", attributes: .concurrent)
+    private let writeQueue = DispatchQueue(label: "app.capybara.media.socket.write")
     private var listener: Int32 = -1
     private var source: DispatchSourceRead?
 

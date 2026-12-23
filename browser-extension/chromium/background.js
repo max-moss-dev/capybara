@@ -1,6 +1,6 @@
-// Keeps one connection to Chubi's native host (app.chubi.media) and passes each tab's media state to it, with the
+// Keeps one connection to Capybara's native host (app.capybara.media) and passes each tab's media state to it, with the
 // tab's window bounds so the notch can fly the card from that window. Commands from the notch go back to the tab.
-const HOST = 'app.chubi.media';
+const HOST = 'app.capybara.media';
 let port = null;
 const states = new Map();
 
@@ -97,7 +97,7 @@ async function sendState(tab, state, started) {
 async function onHost(message) {
   if (!message) return;
   if (message.type === 'hello') {
-    // Chubi (re)started: every tab tells its state again. Every tab is asked, not only the ones remembered here:
+    // Capybara (re)started: every tab tells its state again. Every tab is asked, not only the ones remembered here:
     // this worker may have been asleep and lost its list, and a paused tab would otherwise stay silent.
     for (const { tab, state } of states.values()) sendState(tab, state, null);
     for (const [tab, meeting] of meetings) post({ type: 'meeting', tab, meeting });

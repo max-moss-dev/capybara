@@ -257,14 +257,14 @@ final class PromptLog: @unchecked Sendable {
         #expect(store.pinned.isEmpty)
     }
 
-    @Test func theTestArtifactInstallsAsAChubiApp() throws {
+    @Test func theTestArtifactInstallsAsACapybaraApp() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("claude-apps-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         let artifact = LocalArtifacts.test
         #expect(!ArtifactInstaller.isInstalled(artifact, root: root))
         #expect(try ArtifactInstaller.install(artifact, root: root))
         #expect(ArtifactInstaller.isInstalled(artifact, root: root))
-        // Same format the Chubi extension writes: a name line, then a complete page.
+        // Same format the Capybara extension writes: a name line, then a complete page.
         let text = try String(contentsOf: root.appendingPathComponent(artifact.id).appendingPathComponent("island.html"), encoding: .utf8)
         #expect(text.hasPrefix(ArtifactInstaller.marker) && text.contains("<!doctype html>") && text.hasSuffix("</html>"))
         #expect(try !ArtifactInstaller.install(artifact, root: root))
@@ -288,9 +288,9 @@ struct GenerationNoticeTests {
 
     @Test func testArtifactFliesAndInstallsInClaude() throws {
         let artifact = LocalArtifacts.test
-        #expect(artifact.html.contains("fly_to_notch") && artifact.html.contains("messageHandlers.chubi"))
+        #expect(artifact.html.contains("fly_to_notch") && artifact.html.contains("messageHandlers.capybara"))
         let prompt = ArtifactToClaude.prompt(artifact)
-        #expect(prompt.contains("host:Chubi") && prompt.contains(artifact.html))
+        #expect(prompt.contains("host:Capybara") && prompt.contains(artifact.html))
         let link = try #require(ArtifactToClaude.link(artifact))
         #expect(link.scheme == "claude" && link.absoluteString.hasPrefix("claude://claude.ai/new?q="))
     }

@@ -4,7 +4,7 @@ Status: proposal for Max. Nothing here is built except the "Connected" notice (s
 
 ## What we want
 
-1. Chubi notices that the Codex CLI is installed and turns on apps that need image generation.
+1. Capybara notices that the Codex CLI is installed and turns on apps that need image generation.
 2. A **Try-on** app: keep a few character/people photos, drag a product image (clothes, accessory) from the browser onto one, and Codex returns the character wearing it.
 3. Apps can add their own targets to the notch drop zone, so one drag picks the place: Media, Try-on, or a specific character inside Try-on.
 
@@ -25,7 +25,7 @@ Codex CLI exposes `codex exec` (non-interactive) with `-i/--image <FILE>` for in
 
 Per try-on job:
 
-1. Make a job folder `~/Library/Application Support/Chubi/TryOn/jobs/<id>/` and copy the character photo and product image into it as `character.jpg`, `product.jpg`.
+1. Make a job folder `~/Library/Application Support/Capybara/TryOn/jobs/<id>/` and copy the character photo and product image into it as `character.jpg`, `product.jpg`.
 2. Run (via `Process`, env from `CLIEnvironment.build`, cwd = job folder):
    `codex exec --skip-git-repo-check -C <job> -m gpt-5.6-sol -s workspace-write -i character.jpg -i product.jpg --json -o last.txt "<prompt>"`
 3. Prompt (fixed template): "Image 1 is the person, image 2 is the product. Generate one image of the same person, same face, pose and background, wearing/holding the product from image 2. Save it as result.png in the current folder. Reply only with the file name."
@@ -38,7 +38,7 @@ Everything goes through one small `ImageJob` protocol (`run(inputs, prompt) asyn
 
 ## 3. Try-on data model
 
-Stored in `~/Library/Application Support/Chubi/TryOn/` (same pattern as `ShelfStore`: JSON index + files, 4 GB-style guards).
+Stored in `~/Library/Application Support/Capybara/TryOn/` (same pattern as `ShelfStore`: JSON index + files, 4 GB-style guards).
 
 ```
 TryOnCharacter { id, name, photo (file), createdAt }
@@ -109,7 +109,7 @@ Phases 1 to 3 are useful without phase 4. Phase 4 is the riskiest UI work (point
 - Likeness of real people: photos stay local, but they are sent to OpenAI via Codex. Say so in the first-run text.
 - Browser drags: some sites give only a link or a webp/avif; need conversion to PNG/JPEG before sending.
 - Pad hit-testing: the island panel ignores the mouse except over the pad; many tiles means a bigger hit area to maintain.
-- Sandbox: a Process run from the app needs the Codex CLI to be allowed; Chubi is not sandboxed today, so fine.
+- Sandbox: a Process run from the app needs the Codex CLI to be allowed; Capybara is not sandboxed today, so fine.
 
 ## Reuse
 
@@ -131,4 +131,4 @@ Phases 1 to 3 are useful without phase 4. Phase 4 is the riskiest UI work (point
 
 ## Done now: "Connected" notice
 
-When the Claude extension finishes installing, the notch shows "Chubi is connected to Claude". `ClaudeInstallWatcher` remembers the first read, and when the state flips from not added to added it posts through `AppNotices` (island, or macOS banner if the island is off). After you press Install, it polls every 3 s for up to 10 minutes, so the notice comes even though the island closes. An extension that was already there at launch does not announce itself. Changed: `Services/ClaudeInstallState.swift`, `Views/IslandClaudeInstall.swift`. Not compiled (no Swift toolchain here): please rebuild with `script/build_and_run.sh`.
+When the Claude extension finishes installing, the notch shows "Capybara is connected to Claude". `ClaudeInstallWatcher` remembers the first read, and when the state flips from not added to added it posts through `AppNotices` (island, or macOS banner if the island is off). After you press Install, it polls every 3 s for up to 10 minutes, so the notice comes even though the island closes. An extension that was already there at launch does not announce itself. Changed: `Services/ClaudeInstallState.swift`, `Views/IslandClaudeInstall.swift`. Not compiled (no Swift toolchain here): please rebuild with `script/build_and_run.sh`.

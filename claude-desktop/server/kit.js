@@ -1,12 +1,12 @@
-// The tested browser code an Artifact copies to talk to Chubi. Served to Claude by get_chubi_artifact_kit.
-// `chubiKit` must stay self-contained: its source text is pasted into pages as it is.
+// The tested browser code an Artifact copies to talk to Capybara. Served to Claude by get_capybara_artifact_kit.
+// `capybaraKit` must stay self-contained: its source text is pasted into pages as it is.
 
-function chubiKit({ appId, key = appId, initial = {}, onState = () => {}, onStatus = () => {} } = {}) {
-  const HOST = 'host:Chubi';
+function capybaraKit({ appId, key = appId, initial = {}, onState = () => {}, onStatus = () => {} } = {}) {
+  const HOST = 'host:Capybara';
   const now = () => Date.now();
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   const valid = value => Boolean(value) && typeof value === 'object' && typeof value.ts === 'number';
-  const storageKey = key ? `chubikit:${key}` : null;
+  const storageKey = key ? `capybarakit:${key}` : null;
 
   let state = { ...initial, ts: 0 };
   try {
@@ -54,7 +54,7 @@ function chubiKit({ appId, key = appId, initial = {}, onState = () => {}, onStat
     return 'offline';
   };
 
-  // Writes: only the newest snapshot waits, and it is retried until Chubi has it.
+  // Writes: only the newest snapshot waits, and it is retried until Capybara has it.
   let waiting = null, writing = false;
   async function pump() {
     if (writing || !appId) return;
@@ -67,7 +67,7 @@ function chubiKit({ appId, key = appId, initial = {}, onState = () => {}, onStat
       // A flight belongs to the click: a late retry saves the state without it.
       if (job.flight && now() - job.at < 4000) input.flight = job.flight;
       try {
-        const result = await call('write_chubi_app_sync', input);
+        const result = await call('write_capybara_app_sync', input);
         adopt(result && result.state);
         setStatus('ok');
         failures = 0;
@@ -94,11 +94,11 @@ function chubiKit({ appId, key = appId, initial = {}, onState = () => {}, onStat
       const started = now();
       let pause = 2000;
       try {
-        const result = await call('read_chubi_app_sync', revision ? { id: appId, since: revision, wait: 25 } : { id: appId });
+        const result = await call('read_capybara_app_sync', revision ? { id: appId, since: revision, wait: 25 } : { id: appId });
         revision = result && result.revision;
         const remote = result && result.state;
         adopt(remote);
-        // Changed here while Chubi was unreachable (or never saved): send it.
+        // Changed here while Capybara was unreachable (or never saved): send it.
         if (state.ts > 0 && !writing && !waiting && (!valid(remote) || remote.ts < state.ts)) waiting = { state, at: 0 };
         if (waiting) pump();
         setStatus('ok');
@@ -149,22 +149,22 @@ function chubiKit({ appId, key = appId, initial = {}, onState = () => {}, onStat
   };
 }
 
-const guide = `# Chubi from an Artifact
+const guide = `# Capybara from an Artifact
 
 Paste the function below into the page's script, unchanged. Declare the connector when publishing:
 
-capabilities: {"mcp": {"servers": [{"server": "host:Chubi", "tools": [<only the tools the page calls>]}]}}
+capabilities: {"mcp": {"servers": [{"server": "host:Capybara", "tools": [<only the tools the page calls>]}]}}
 
 ## 1. Flight only (any app, no miniapp needed): tool "fly_to_notch"
 
-const chubi = chubiKit();
-button.addEventListener('click', () => chubi.fly({ title: 'Saved', subtitle: 'Note 3', icon: 'checkmark', tint: '#34C759' }));
+const capybara = capybaraKit();
+button.addEventListener('click', () => capybara.fly({ title: 'Saved', subtitle: 'Note 3', icon: 'checkmark', tint: '#34C759' }));
 
-## 2. State shared with a Chubi miniapp: tools "read_chubi_app_sync", "write_chubi_app_sync"
+## 2. State shared with a Capybara miniapp: tools "read_capybara_app_sync", "write_capybara_app_sync"
 
-const chubi = chubiKit({ appId: 'claude-my-app', initial: { running: false }, onState: draw, onStatus: showStatus });
+const capybara = capybaraKit({ appId: 'claude-my-app', initial: { running: false }, onState: draw, onStatus: showStatus });
 // On a user action (flight is optional and never needs fly_to_notch):
-draw(chubi.save({ ...chubi.state, running: true }, { flight: { title: 'Started', icon: 'timer' } }));
+draw(capybara.save({ ...capybara.state, running: true }, { flight: { title: 'Started', icon: 'timer' } }));
 
 ## Rules
 - Fly only where the user asked for it, from a click handler: the card starts at the pointer and lands in the notch. The status the paired miniapp publishes (island.update) appears as the card arrives; without one the card shows there for a few seconds, or counts down to its endsAt.
@@ -178,7 +178,7 @@ draw(chubi.save({ ...chubi.state, running: true }, { flight: { title: 'Started',
 
 ## The miniapp side
 - A timer, countdown or anything else in progress must be published with island.update so the closed notch shows it: title, endsAt (Unix ms) and duration (seconds) draw a ring with the time left, playing:false marks a pause; call island.end() when nothing runs. A page that only draws its own timer shows nothing in the closed notch.
-const sync = window.chubi.artifactSync;
+const sync = window.capybara.artifactSync;
 let state = { running: false, ts: 0 };
 const adopt = r => { if (r?.state && r.state.ts > state.ts) { state = r.state; draw(state); } };
 sync.onChange(adopt);                              // immediate when the Artifact saves
@@ -191,6 +191,6 @@ draw(state); sync.write(state).then(adopt);
 ## The function
 `;
 
-const artifactKit = () => `${guide}\n${chubiKit.toString()}\n`;
+const artifactKit = () => `${guide}\n${capybaraKit.toString()}\n`;
 
-module.exports = { artifactKit, chubiKit };
+module.exports = { artifactKit, capybaraKit };

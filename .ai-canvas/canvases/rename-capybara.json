@@ -1,0 +1,74 @@
+{
+  "id": "rename-capybara",
+  "title": "Перейменування на Capybara",
+  "type": "tasks",
+  "icon": "smiley",
+  "order": 7,
+  "description": "Capybara (Капібара): назва, ідентифікатори та логотип",
+  "data": {
+    "summary": "Апка тепер Capybara всюди: bundle ID, теки з даними, конектор, плагін і розширення (див. docs/claude-notch.md, розділ Name).",
+    "showProgress": true,
+    "links": [
+      {
+        "label": "Chat: rename to Capybara and new logo",
+        "url": "vscode://anthropic.claude-code/open?session=c8edb876-1312-480d-8ba9-662342e8fb50",
+        "kind": "chat"
+      },
+      {
+        "label": "Chat: rename safe leftovers to capybara",
+        "url": "vscode://anthropic.claude-code/open?session=3c383437-4852-403a-a7c1-c2ca1e59de38",
+        "kind": "chat"
+      }
+    ],
+    "groups": [
+      {
+        "id": "next",
+        "title": "Next",
+        "tasks": []
+      },
+      {
+        "id": "review",
+        "title": "In review",
+        "review": true,
+        "tasks": [
+          {
+            "id": "logo",
+            "title": "Логотип Capybara",
+            "done": true,
+            "note": "Кругла істота з чубчиком на фіолетовому тлі: `Assets/Capybara.svg` (для 16 і 32 px окремий `Capybara-small.svg`), іконка `Capybara.icns`, перегляд `Assets/CapybaraIcon.png`, значок у меню-барі (`Views/CapybaraGlyph.swift`) та іконка розширення браузера. Перегенерувати: `script/generate_app_icon.sh`."
+          },
+          {
+            "id": "rename",
+            "title": "Назва в апці",
+            "done": true,
+            "note": "Назва Capybara у `Capybara.app`, меню, налаштуваннях, запитах дозволів, розширенні браузера, плагіні Claude та документації."
+          },
+          {
+            "id": "build",
+            "title": "Збірка і запуск",
+            "done": true,
+            "note": "Збірку й запуск перевірено на момент зміни назви (259 Swift-тестів, 24 тести конектора)."
+          },
+          {
+            "id": "leftovers-safe",
+            "title": "Безпечні залишки capybara → capybara",
+            "done": true,
+            "note": "Внутрішні назви: `CapybaraMediaHost`, `script/Capybara.entitlements`, змінні `CAPYBARA_*`, мітки черг, тимчасові теки."
+          },
+          {
+            "id": "leftovers-ids",
+            "title": "Ідентифікатори, дані, конектор, плагін, розширення, домен",
+            "done": true,
+            "note": "`app.capybara.mac`, теки Capybara з перенесенням даних, налаштувань і хуків, конектор `capybara`, плагін, нове ID розширення, `capybara://`. Перевірити після першого запуску: дозволи, конектор, плагін, розширення, Artifacts."
+          }
+        ]
+      },
+      {
+        "id": "done",
+        "title": "Done",
+        "done": true,
+        "tasks": []
+      }
+    ]
+  }
+}

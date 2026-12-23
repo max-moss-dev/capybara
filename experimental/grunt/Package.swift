@@ -1,7 +1,7 @@
 // swift-tools-version:5.9
 import PackageDescription
 
-// Standalone experimental package. NOT referenced from Chubi's main Package.swift.
+// Standalone experimental package. NOT referenced from Capybara's main Package.swift.
 let package = Package(
     name: "Grunt",
     platforms: [.macOS(.v14)],

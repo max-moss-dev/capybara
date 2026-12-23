@@ -314,7 +314,7 @@ final class DeliveryServer: ObservableObject {
         }
         guard let device = device(for: request) else {
             let wantsPage = request.method == "GET" && (request.header("accept") ?? "").contains("text/html")
-            return wantsPage ? .redirect("/pair") : .error("unauthorized", "Pair this device in Chubi first", status: 401)
+            return wantsPage ? .redirect("/pair") : .error("unauthorized", "Pair this device in Capybara first", status: 401)
         }
         touch(device.id)
         let parts = request.path.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
@@ -367,7 +367,7 @@ final class DeliveryServer: ObservableObject {
         let body = request.jsonBody
         guard let pairing, pairing.expiresAt > now, let code = body["code"] as? String, code == pairing.code else {
             failedPairs[request.remoteHost, default: []].append(now)
-            return .error("invalid_code", "The code is wrong or expired. Start pairing again in Chubi.", status: 403)
+            return .error("invalid_code", "The code is wrong or expired. Start pairing again in Capybara.", status: 403)
         }
         self.pairing = nil
         let token = (0..<32).map { _ in String(format: "%02x", UInt8.random(in: 0...255)) }.joined()

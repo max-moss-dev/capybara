@@ -1,7 +1,7 @@
 import Foundation
 
-/// Whether Chubi's extension is already in Claude, read from the files Claude keeps: the notch hides its
-/// "add Chubi to Claude" card once it is. Nothing here changes anything in Claude.
+/// Whether Capybara's extension is already in Claude, read from the files Claude keeps: the notch hides its
+/// "add Capybara to Claude" card once it is. Nothing here changes anything in Claude.
 struct ClaudeInstallState: Equatable {
     var extensionAdded = false
 
@@ -19,7 +19,7 @@ struct ClaudeInstallState: Equatable {
 
     private static var key: String { AppIdentity.name.lowercased() }
 
-    /// `extensions-installations.json` is `{"extensions": {"<id>": {…}}}`; ours is `local.mcpb.chubi.chubi`.
+    /// `extensions-installations.json` is `{"extensions": {"<id>": {…}}}`; ours is `local.mcpb.capybara.capybara`.
     static func extensionAdded(installations: Data?, folders: [String] = []) -> Bool {
         if folders.contains(where: { $0.lowercased().contains(key) }) { return true }
         guard let installations,
@@ -39,7 +39,7 @@ final class ClaudeInstallWatcher: ObservableObject {
     private var polling: Task<Void, Never>?
     /// Where the notice goes; injectable for tests.
     var announce: () -> Void = {
-        AppNotices.shared.post(title: "Chubi is connected to Claude", body: "The extension is installed. Claude can build Chubi apps now.")
+        AppNotices.shared.post(title: "Capybara is connected to Claude", body: "The extension is installed. Claude can build Capybara apps now.")
     }
 
     /// Reads the files off the main thread; the card follows when the answer changes.
@@ -60,7 +60,7 @@ final class ClaudeInstallWatcher: ObservableObject {
     }
 
     /// After the file was opened with Claude: looks every few seconds (for up to ten minutes) until the extension is
-    /// in, so the notice comes even when no Chubi page is open.
+    /// in, so the notice comes even when no Capybara page is open.
     func watchUntilAdded() {
         polling?.cancel()
         polling = Task { [weak self] in

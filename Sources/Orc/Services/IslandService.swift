@@ -63,8 +63,8 @@ enum SurfacePages {
     ///   that fills whatever height it gets (an editor) keeps the usual one.
     static let islandHostScript = """
     (function () {
-      if (window.__chubiHost || !window.chubi) return;
-      window.__chubiHost = true;
+      if (window.__capybaraHost || !window.capybara) return;
+      window.__capybaraHost = true;
       var controls = 'button,a,input,textarea,select,option,label,summary,li,tr,video,audio,canvas,[contenteditable],[role],[onclick],[draggable="true"],[tabindex]';
       function busy(target) {
         var element = target && target.nodeType === 1 ? target : target && target.parentElement;
@@ -80,15 +80,15 @@ enum SurfacePages {
         var dx = e.screenX - start.x, dy = e.screenY - start.y;
         if (Math.hypot(dx, dy) < 7) return;
         start = null;
-        window.chubi.invoke('islandDrag', { dx: dx, dy: dy }).catch(function () {});
+        window.capybara.invoke('islandDrag', { dx: dx, dy: dy }).catch(function () {});
       }, true);
-      addEventListener('dblclick', function (e) { if (!busy(e.target)) window.chubi.invoke('islandDoubleClick').catch(function () {}); }, true);
+      addEventListener('dblclick', function (e) { if (!busy(e.target)) window.capybara.invoke('islandDoubleClick').catch(function () {}); }, true);
 
       var last = 0, queued = false;
       function measure() {
         queued = false;
         var body = document.body;
-        if (!body || window.__chubiSizesItself) return;
+        if (!body || window.__capybaraSizesItself) return;
         var top = Infinity, bottom = -Infinity;
         Array.prototype.forEach.call(body.children, function (child) {
           if (/^(SCRIPT|STYLE|TEMPLATE|LINK)$/.test(child.tagName)) return;
@@ -104,7 +104,7 @@ enum SurfacePages {
         var height = Math.ceil(bottom - top + (parseFloat(padding.paddingTop) || 0) + (parseFloat(padding.paddingBottom) || 0));
         if (Math.abs(height - innerHeight) <= 2 || Math.abs(height - last) <= 1) return;
         last = height;
-        window.chubi.invoke('surfaceResize', { zone: 'island', height: height }).catch(function () {});
+        window.capybara.invoke('surfaceResize', { zone: 'island', height: height }).catch(function () {});
       }
       function later() { if (!queued) { queued = true; setTimeout(measure, 60); } }
       var sizes = new ResizeObserver(later);
@@ -157,13 +157,13 @@ enum SurfacePages {
         for appID in Set(entries.map(\.appID)) { emit(appID: appID, type: type, data: data) }
     }
 
-    /// Calls `window.chubi._surfaceEvent(event)` in the app's pages: all zones or one, skipping the pages of `exceptZone`.
+    /// Calls `window.capybara._surfaceEvent(event)` in the app's pages: all zones or one, skipping the pages of `exceptZone`.
     static func emit(appID: UUID, zone: SurfaceZone? = nil, exceptZone: SurfaceZone? = nil, type: String, data: [String: Any] = [:]) {
         let event: [String: Any] = ["type": type, "data": data]
         guard let json = try? JSONSerialization.data(withJSONObject: event), let text = String(data: json, encoding: .utf8) else { return }
         for entry in entries where entry.appID == appID && (zone == nil || entry.zone == zone) && entry.zone != exceptZone {
             guard let webView = entry.webView else { continue }
-            webView.evaluateJavaScript("window.chubi && window.chubi._surfaceEvent && window.chubi._surfaceEvent(\(text))", completionHandler: nil)
+            webView.evaluateJavaScript("window.capybara && window.capybara._surfaceEvent && window.capybara._surfaceEvent(\(text))", completionHandler: nil)
         }
     }
 }

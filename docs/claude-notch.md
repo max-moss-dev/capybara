@@ -1,24 +1,24 @@
 # The Claude notch (2026-11-28)
 
-Chubi is a notch app for Claude first; everything else is secondary. The look, the waves, the Claude session hooks,
+Capybara is a notch app for Claude first; everything else is secondary. The look, the waves, the Claude session hooks,
 the file shelf and its landing pad come from Orc (`../orc`).
 
 ## Name
 
-The app is **Chubi** (Чубі). The icon is a round blob with a forelock: `Assets/Chubi.svg` (`Chubi-small.svg` at 16 and
-32 px), rendered by `script/generate_app_icon.sh`; the menu bar glyph is `Views/ChubiGlyph.swift`.
+The app is **Capybara** (Капібара). The icon is a round blob with a forelock: `Assets/Capybara.svg` (`Capybara-small.svg` at 16 and
+32 px), rendered by `script/generate_app_icon.sh`; the menu bar glyph is `Views/CapybaraGlyph.swift`.
 
 | What | Value |
 | --- | --- |
-| Bundle ID | `app.chubi.mac` (ad-hoc signature requirement pinned to it) |
-| Data and logs | `~/Library/Application Support/Chubi/`, `~/Library/Logs/Chubi/` |
-| Recordings and screenshots | Movies → Chubi, Pictures → Chubi |
-| Links | `chubi://…`; the auth server `auth.chubi.invalid` is a placeholder until there is a domain |
-| Claude Desktop connector | `chubi`, shown as Chubi; Artifacts call `host:Chubi` |
-| Claude Code plugin | `chubi` (`/chubi:create-app`) |
-| Browser extension | native host `app.chubi.media`, `ChubiMediaHost`, `__chubi*` messages |
-| Mini app bridge | `window.chubi` |
-| Swift code | module `Orc` (the code it started from), `CHUBI_*` variables |
+| Bundle ID | `app.capybara.mac` (ad-hoc signature requirement pinned to it) |
+| Data and logs | `~/Library/Application Support/Capybara/`, `~/Library/Logs/Capybara/` |
+| Recordings and screenshots | Movies → Capybara, Pictures → Capybara |
+| Links | `capybara://…`; the auth server `auth.capybara.invalid` is a placeholder until there is a domain |
+| Claude Desktop connector | `capybara`, shown as Capybara; Artifacts call `host:Capybara` |
+| Claude Code plugin | `capybara` (`/capybara:create-app`) |
+| Browser extension | native host `app.capybara.media`, `CapybaraMediaHost`, `__capybara*` messages |
+| Mini app bridge | `window.capybara` |
+| Swift code | module `Orc` (the code it started from), `CAPYBARA_*` variables |
 
 In code and docs, "notch" means the screen's camera notch and the island around it.
 
@@ -59,7 +59,7 @@ In code and docs, "notch" means the screen's camera notch and the island around 
   close button ends the app on screen: its activities are dismissed and it leaves the swipe. The launcher marks the
   running apps and dims the others.
 - **Size of a page:** each app opens at the least room it needs. Native pages report their content height within limits
-  per app (`IslandGeometry.nativeHeight`); web pages are measured by the host unless they call `chubi.island.resize`.
+  per app (`IslandGeometry.nativeHeight`); web pages are measured by the host unless they call `capybara.island.resize`.
 - **Resizing** (`Views/IslandResizeHandles.swift`): drag an edge, a bottom corner or any empty spot, inside web pages
   too. Dragging down also widens. Dragging does not pin; an island released with the pointer just off it waits for the
   pointer to come back or a click outside. It never gets smaller than normal. A magnet holds the normal size for the
@@ -111,7 +111,7 @@ meeting trackers are no longer started. Integrations are off until switched on, 
 ## Claude Code sessions
 
 The **Claude** switch (settings in the notch, or "Connect" on the Claude page) adds this app's hooks to
-`~/.claude/settings.json`; a copy of the old file is saved as `settings.json.chubi-backup`. Hooks of other apps (Orc,
+`~/.claude/settings.json`; a copy of the old file is saved as `settings.json.capybara-backup`. Hooks of other apps (Orc,
 Notchy) stay. Then the notch shows each session's work, permission requests with Allow / Deny (45 s, after that Claude
 asks as usual), questions with up to three choices, "needs you", and the finished reply with a field to answer.
 
@@ -138,14 +138,14 @@ At login, Hotkey. "More…" opens the detailed window.
 the app and its data to the Trash in the background; if that fails the tile comes back with the reason under the tiles.
 Bundled apps cannot be deleted; every tile's menu can hide it.
 
-The notch knows about a page's timer only when the page publishes it with `chubi.island.update({title, endsAt,
-duration, actions})` and ends it with `chubi.island.end()`. The extension's instructions (1.4.0), the artifact kit and
+The notch knows about a page's timer only when the page publishes it with `capybara.island.update({title, endsAt,
+duration, actions})` and ends it with `capybara.island.end()`. The extension's instructions (1.4.0), the artifact kit and
 the plugin skill require this; no separate system integration is needed. Example:
 `claude-desktop/examples/xpomodoro/miniapp.html`.
 
 ## Data
 
-`~/Library/Application Support/Chubi/Files/` holds the shelf (copies; removing one moves it to the Trash).
+`~/Library/Application Support/Capybara/Files/` holds the shelf (copies; removing one moves it to the Trash).
 `NativeApps/` there holds tasks and the clipboard history, readable by the user only (a `notes.json` left by the removed
 Notes app stays as it was); copies that apps mark as
 secret or passing (password managers) are never kept.

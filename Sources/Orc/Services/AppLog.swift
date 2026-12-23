@@ -1,11 +1,11 @@
 import Foundation
 import os
 
-/// Logs to the unified log (`script/build_and_run.sh logs`), to ~/Library/Logs/Chubi/orc.log and to the structured `LogStore`
-/// (~/Library/Logs/Chubi/orc.jsonl, shown in the Logs panel and readable by the chat).
+/// Logs to the unified log (`script/build_and_run.sh logs`), to ~/Library/Logs/Capybara/orc.log and to the structured `LogStore`
+/// (~/Library/Logs/Capybara/orc.jsonl, shown in the Logs panel and readable by the chat).
 enum AppLog {
     private static let logger = Logger(subsystem: AppIdentity.bundleID, category: "app")
-    private static let queue = DispatchQueue(label: "app.chubi.mac.log")
+    private static let queue = DispatchQueue(label: "app.capybara.mac.log")
 
     static let fileURL: URL = {
         let dir = AppIdentity.logsFolder

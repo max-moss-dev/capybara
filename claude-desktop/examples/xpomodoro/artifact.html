@@ -52,13 +52,13 @@ circle{fill:none;stroke-width:8}
   <div class="cnt" id="cnt"></div>
 </main>
 <script>
-/* Chubi kit: get_chubi_artifact_kit. Do not edit. */
-function chubiKit({ appId, key = appId, initial = {}, onState = () => {}, onStatus = () => {} } = {}) {
-  const HOST = 'host:Chubi';
+/* Capybara kit: get_capybara_artifact_kit. Do not edit. */
+function capybaraKit({ appId, key = appId, initial = {}, onState = () => {}, onStatus = () => {} } = {}) {
+  const HOST = 'host:Capybara';
   const now = () => Date.now();
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   const valid = value => Boolean(value) && typeof value === 'object' && typeof value.ts === 'number';
-  const storageKey = key ? `chubikit:${key}` : null;
+  const storageKey = key ? `capybarakit:${key}` : null;
 
   let state = { ...initial, ts: 0 };
   try {
@@ -106,7 +106,7 @@ function chubiKit({ appId, key = appId, initial = {}, onState = () => {}, onStat
     return 'offline';
   };
 
-  // Writes: only the newest snapshot waits, and it is retried until Chubi has it.
+  // Writes: only the newest snapshot waits, and it is retried until Capybara has it.
   let waiting = null, writing = false;
   async function pump() {
     if (writing || !appId) return;
@@ -119,7 +119,7 @@ function chubiKit({ appId, key = appId, initial = {}, onState = () => {}, onStat
       // A flight belongs to the click: a late retry saves the state without it.
       if (job.flight && now() - job.at < 4000) input.flight = job.flight;
       try {
-        const result = await call('write_chubi_app_sync', input);
+        const result = await call('write_capybara_app_sync', input);
         adopt(result && result.state);
         setStatus('ok');
         failures = 0;
@@ -146,11 +146,11 @@ function chubiKit({ appId, key = appId, initial = {}, onState = () => {}, onStat
       const started = now();
       let pause = 2000;
       try {
-        const result = await call('read_chubi_app_sync', revision ? { id: appId, since: revision, wait: 25 } : { id: appId });
+        const result = await call('read_capybara_app_sync', revision ? { id: appId, since: revision, wait: 25 } : { id: appId });
         revision = result && result.revision;
         const remote = result && result.state;
         adopt(remote);
-        // Changed here while Chubi was unreachable (or never saved): send it.
+        // Changed here while Capybara was unreachable (or never saved): send it.
         if (state.ts > 0 && !writing && !waiting && (!valid(remote) || remote.ts < state.ts)) waiting = { state, at: 0 };
         if (waiting) pump();
         setStatus('ok');
@@ -223,14 +223,14 @@ var N={focus:'Фокус',short:'Пауза',long:'Довга пауза'},C=2*M
 var SYNC={connecting:'Notch: з’єднуюсь…',ok:'Notch ✓',offline:'Notch: немає зв’язку, повторюю',
   needs_permission:'Notch: потрібен дозвіл',not_connected:'Notch не підключено',unavailable:'Notch: лише в застосунку Claude'};
 var ready=false;
-var chubi=chubiKit({appId:'claude-xpomodoro',initial:START,onState:function(){draw()},onStatus:function(){draw()}});
+var capybara=capybaraKit({appId:'claude-xpomodoro',initial:START,onState:function(){draw()},onStatus:function(){draw()}});
 
 /* --- Controls. A card flies into the notch only where `flight` is passed: here, on start and resume. --- */
 function act(change){
-  var next=change(settle(chubi.state)),was=settle(chubi.state).running;
+  var next=change(settle(capybara.state)),was=settle(capybara.state).running;
   var options={};
   if(next.running&&!was)options.flight={title:N[next.mode],subtitle:'Таймер іде',icon:'timer',tint:'#FF4D2E',endsAt:next.endsAt};
-  chubi.save(next,options);
+  capybara.save(next,options);
   draw();
 }
 
@@ -238,7 +238,7 @@ var $=function(id){return document.getElementById(id)};
 var fg=$('fg');fg.style.strokeDasharray=C;
 function draw(){
   if(!ready)return;
-  var s=settle(chubi.state),l=left(s);
+  var s=settle(capybara.state),l=left(s);
   $('time').textContent=fmt(l);
   fg.style.strokeDashoffset=C*(1-l/D[s.mode]);
   $('go').textContent=s.running?'Пауза':(l<D[s.mode]?'Продовжити':'Старт');
@@ -246,7 +246,7 @@ function draw(){
   var b=$('tabs').children;for(var i=0;i<b.length;i++)b[i].className=b[i].dataset.m===s.mode?'on':'';
   var d=$('dots'),n=s.done%4;d.textContent='';
   for(var j=0;j<4;j++){var e=document.createElement('i');if(j<n)e.className='on';d.appendChild(e)}
-  $('cnt').textContent='Сесій сьогодні: '+s.done+' · '+SYNC[chubi.status];
+  $('cnt').textContent='Сесій сьогодні: '+s.done+' · '+SYNC[capybara.status];
 }
 $('go').onclick=function(){act(toggled)};
 $('skip').onclick=function(){act(nextPhase)};

@@ -6,7 +6,7 @@ final class MirrorCamera: ObservableObject, @unchecked Sendable {
     let session = AVCaptureSession()
     @Published private(set) var failed = false
     /// The session blocks while it starts and stops: both happen here, in order.
-    private let queue = DispatchQueue(label: "app.chubi.mirror")
+    private let queue = DispatchQueue(label: "app.capybara.mirror")
 
     func start(_ deviceID: String?) {
         queue.async { [self] in
@@ -73,7 +73,7 @@ struct IslandMirrorApp: View {
                 }
             default:
                 NativeAppNotice(icon: "video.slash.fill", colors: Self.colors, title: "No access to the camera",
-                                detail: "Switch Chubi on in System Settings → Privacy & Security → Camera.",
+                                detail: "Switch Capybara on in System Settings → Privacy & Security → Camera.",
                                 action: "Open System Settings") {
                     service.close(store: store)
                     PrivacyPane.open("Privacy_Camera")

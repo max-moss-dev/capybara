@@ -1,27 +1,27 @@
-# Chubi: що має зробити Володимир
+# Capybara: що має зробити Володимир
 
 Оновлено 2026-11-12. Те, що не можу зробити я: акаунти, оплата, реєстрації, рішення. Усе інше робить агент (див. дошку `feature-notch-stage1`).
 
 ## Тиждень 1: щоб працювало "Sign in with"
 
 ### Домен і Cloudflare
-- [ ] Вибрати й купити домен для Chubi (далі `<домен>`; простіше в Cloudflare Registrar)
+- [ ] Вибрати й купити домен для Capybara (далі `<домен>`; простіше в Cloudflare Registrar)
 - [ ] Додати домен у Cloudflare (якщо купив деінде: змінити nameserver-и у реєстратора)
 - [ ] Створити акаунт Cloudflare, якщо його немає (безкоштовного достатньо)
 - [ ] `npm i -g wrangler`, потім `wrangler login`
 - [ ] Передати агенту: готово, можна деплоїти Worker (`server/README.md`)
-- [ ] Підключити Worker до `auth.<домен>` (Workers → chubi-auth → Custom Domains)
+- [ ] Підключити Worker до `auth.<домен>` (Workers → capybara-auth → Custom Domains)
 - [ ] Перевірити `https://auth.<домен>/health`
 
 ### Пошта і сайт nevercodes.com
 - [ ] Пошта на `nevercodes.com`: `dev@` (власник усіх OAuth-апок), `support@`
 - [ ] Сайт nevercodes.com (проста сторінка компанії)
 - [ ] Прийняти сторінки `<домен>`: `/` , `/privacy`, `/terms`, `/support` (тексти готує агент; ти читаєш і підтверджуєш)
-- [ ] Логотип Chubi 512×512 PNG (для екранів згоди; джерело: `Assets/ChubiIcon.png`)
+- [ ] Логотип Capybara 512×512 PNG (для екранів згоди; джерело: `Assets/CapybaraIcon.png`)
 - [ ] Коротко описати, що робить застосунок (1-2 речення, для форм)
 
 ### Перший сервіс: Todoist
-- [ ] developer.todoist.com → App Management → створити апку "Chubi"
+- [ ] developer.todoist.com → App Management → створити апку "Capybara"
 - [ ] Redirect URL: `https://auth.<домен>/callback/todoist`
 - [ ] `wrangler secret put TODOIST_CLIENT_ID` і `TODOIST_CLIENT_SECRET` (секрет у чат не писати)
 - [ ] `wrangler secret put STATE_SECRET` (довгий випадковий рядок)
@@ -50,12 +50,12 @@
 - [ ] Developer ID Application сертифікат (після акаунта)
 - [ ] Обрати платіжний сервіс: Paddle чи Lemon Squeezy, зареєструвати компанію
 - [ ] Визначити модель цін: разова / підписка / пакети, пробний період
-- [ ] Створити репозиторій на GitHub для Chubi (agent додасть `origin`) і окремий для релізів (оновлення Sparkle)
+- [ ] Створити репозиторій на GitHub для Capybara (agent додасть `origin`) і окремий для релізів (оновлення Sparkle)
 
 ## Рішення, які потрібні від тебе
-- [x] Остаточна назва продукту: Chubi (Чубі)
-- [ ] Домен для Chubi: у коді поки заглушка `auth.chubi.invalid` (`OAuthSignIn.serverURL`)
-- [ ] Перейменувати репозиторій GitHub на `chubi` і оновити `origin`
+- [x] Остаточна назва продукту: Capybara (Капібара)
+- [ ] Домен для Capybara: у коді поки заглушка `auth.capybara.invalid` (`OAuthSignIn.serverURL`)
+- [ ] Перейменувати репозиторій GitHub на `capybara` і оновити `origin`
 - [ ] Модель цін
 - [ ] Список перших 10 інтеграцій з тижнів 3-6 (за замовчуванням: Things, TickTick, To Do, Notion, Linear, Asana, ClickUp, Jira, Trello, Toggl)
 - [ ] Чи брати Spotify через локальний застосунок (рекомендую), бо в API ліміт 25 користувачів

@@ -3,7 +3,7 @@
 Hold **Fn (globe)** → talk → release → text appears in the focused field of the frontmost app.
 On-device transcription with [WhisperKit](https://github.com/argmaxinc/WhisperKit). Menu-bar only (🗿).
 
-Standalone SwiftPM package. **Not** part of the Chubi build or release. Working name "Grunt" (alts: Hum, Mumble).
+Standalone SwiftPM package. **Not** part of the Capybara build or release. Working name "Grunt" (alts: Hum, Mumble).
 
 ## Run
 

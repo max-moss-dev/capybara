@@ -131,7 +131,7 @@ private struct IslandGeneralSettings: View {
                 IslandNote("Work in every app. Click a shortcut, then press the new keys (at least one of ⌃ ⌥ ⌘); Esc cancels, ⌫ turns it off.")
             }
             IslandSettingsGroup("Launch") {
-                IslandSettingRow(title: "Show launch greeting", detail: "A handwritten hello that shrinks into the notch when Chubi starts. Click or press a key to skip it.") {
+                IslandSettingRow(title: "Show launch greeting", detail: "A handwritten hello that shrinks into the notch when Capybara starts. Click or press a key to skip it.") {
                     IslandMiniSwitch(isOn: Binding(get: { store.settings.islandLaunchGreeting ?? true },
                                                    set: { store.setIslandSwitch(\.islandLaunchGreeting, on: $0) }),
                                      label: "Show launch greeting")

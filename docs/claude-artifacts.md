@@ -5,7 +5,7 @@ An Artifact opened in Claude Desktop, in its panel or as the app installed from 
 1. **Fly a card into the notch** on a press. The notch shows the news as the card lands: the status the paired
    miniapp publishes for that press, else the card itself as a short notice (a countdown stays until `endsAt`). It
    needs no miniapp.
-2. **Share live state with a Chubi miniapp**, so Start or Pause pressed on either side shows on the other.
+2. **Share live state with a Capybara miniapp**, so Start or Pause pressed on either side shows on the other.
 
 Built and fixed on 2026-11-27 (extension 1.3.0). Since 2026-11-28 (1.4.1) the notch shows a flight's news as its card
 lands.
@@ -15,14 +15,14 @@ lands.
 ```mermaid
 flowchart LR
     subgraph Claude Desktop
-        A[Artifact panel] -->|chubiKit| H[host:Chubi connector]
-        B[Installed Artifact app] -->|chubiKit| H
+        A[Artifact panel] -->|capybaraKit| H[host:Capybara connector]
+        B[Installed Artifact app] -->|capybaraKit| H
         A <-.->|BroadcastChannel| B
     end
     H -->|MCP, stdio| E[Extension<br/>claude-desktop/server]
     E -->|island.sock, one JSON line| I[IslandIngress]
-    I --> G[ClaudeChubiBridge]
-    M[Miniapp page in the island] -->|window.chubi.artifactSync| D[RuntimeBridgeDispatcher]
+    I --> G[ClaudeCapybaraBridge]
+    M[Miniapp page in the island] -->|window.capybara.artifactSync| D[RuntimeBridgeDispatcher]
     D --> G
     G --> S[(Data/ID/artifact-sync.json)]
     G -->|artifactSync event| M
@@ -32,9 +32,9 @@ flowchart LR
 | File | Part |
 | --- | --- |
 | `claude-desktop/server/index.js` | The MCP tools Claude and Artifacts call |
-| `claude-desktop/server/chubi.js` | Socket client; holds a long read until the state changes |
-| `claude-desktop/server/kit.js` | `chubiKit`, the browser code Artifacts paste, and its guide |
-| `Sources/Orc/Services/ClaudeChubiBridge.swift` | Shared state and flights for the extension and miniapp pages |
+| `claude-desktop/server/capybara.js` | Socket client; holds a long read until the state changes |
+| `claude-desktop/server/kit.js` | `capybaraKit`, the browser code Artifacts paste, and its guide |
+| `Sources/Orc/Services/ClaudeCapybaraBridge.swift` | Shared state and flights for the extension and miniapp pages |
 | `Sources/Orc/Services/ClaudeMiniApps.swift` | The stored snapshot, its revision and which write wins |
 | `Sources/Orc/Services/ClaudeArtifactFlight.swift` | Where a flight starts, what the card shows, and what waits for it to land |
 | `Sources/Orc/Services/IslandFlight.swift` | `land`: the animation, ending where the held status shows |
@@ -47,23 +47,23 @@ flowchart LR
 | Tool | Input | Result |
 | --- | --- | --- |
 | `fly_to_notch` | flight fields | `{played}` |
-| `read_chubi_app_sync` | `id`, optional `since`, `wait` (0–25 s) | `{state, revision}` |
-| `write_chubi_app_sync` | `id`, `state`, optional `expectedRevision`, `flight` | `{state, revision, applied, conflict?, played?}` |
-| `get_chubi_artifact_kit` | none | the kit and rules as text |
+| `read_capybara_app_sync` | `id`, optional `since`, `wait` (0–25 s) | `{state, revision}` |
+| `write_capybara_app_sync` | `id`, `state`, optional `expectedRevision`, `flight` | `{state, revision, applied, conflict?, played?}` |
+| `get_capybara_artifact_kit` | none | the kit and rules as text |
 
 Flight fields: `title`, `subtitle`, `icon` (SF Symbol), `tint` (`#RRGGBB`), `trailing` (12 characters), `endsAt`
 (Unix ms countdown). All are optional.
 
-`list_chubi_apps`, `get_chubi_app` and `save_chubi_app` install miniapps and are described in [apps.md](apps.md).
+`list_capybara_apps`, `get_capybara_app` and `save_capybara_app` install miniapps and are described in [apps.md](apps.md).
 
 ### Socket messages
 
-One JSON line in, one JSON line out, over `~/Library/Application Support/Chubi/island.sock`.
+One JSON line in, one JSON line out, over `~/Library/Application Support/Capybara/island.sock`.
 
 ```json
 {"op": "notch-flight", "params": {"title": "Saved"}}
-{"op": "chubi-app", "id": "claude-xpomodoro", "method": "artifactSyncRead"}
-{"op": "chubi-app", "id": "claude-xpomodoro", "method": "artifactSyncWrite", "params": {"state": {}, "flight": {}}}
+{"op": "capybara-app", "id": "claude-xpomodoro", "method": "artifactSyncRead"}
+{"op": "capybara-app", "id": "claude-xpomodoro", "method": "artifactSyncWrite", "params": {"state": {}, "flight": {}}}
 ```
 
 The reply is `{"ok": true, "result": {…}}` or `{"ok": false, "error": "…"}`. Only installed Claude miniapps are
@@ -87,18 +87,18 @@ reachable, and only these methods.
 ## Adding a flight or sync to another Artifact
 
 Ask Claude in plain words, for example: "make the Save button fly into the notch". Claude calls
-`get_chubi_artifact_kit` and pastes `chubiKit` into the page.
+`get_capybara_artifact_kit` and pastes `capybaraKit` into the page.
 
 ```js
-// Flight only: declare the fly_to_notch tool for host:Chubi.
-const chubi = chubiKit();
-button.addEventListener('click', () => chubi.fly({ title: 'Saved', icon: 'checkmark' }));
+// Flight only: declare the fly_to_notch tool for host:Capybara.
+const capybara = capybaraKit();
+button.addEventListener('click', () => capybara.fly({ title: 'Saved', icon: 'checkmark' }));
 ```
 
 ```js
-// Shared state: declare read_chubi_app_sync and write_chubi_app_sync.
-const chubi = chubiKit({ appId: 'claude-my-app', initial: { running: false }, onState: draw, onStatus: showStatus });
-draw(chubi.save({ ...chubi.state, running: true }, { flight: { title: 'Started' } }));
+// Shared state: declare read_capybara_app_sync and write_capybara_app_sync.
+const capybara = capybaraKit({ appId: 'claude-my-app', initial: { running: false }, onState: draw, onStatus: showStatus });
+draw(capybara.save({ ...capybara.state, running: true }, { flight: { title: 'Started' } }));
 ```
 
 In xpomodoro, the flight is set in `act()` of `artifact.html`: today only on start and resume.
@@ -130,7 +130,7 @@ Extension, kit and example tests (run `npm ci` in `claude-desktop` once):
 npm test --prefix claude-desktop
 ```
 
-App bundle in `dist/Chubi.app`:
+App bundle in `dist/Capybara.app`:
 
 ```bash
 bash script/build_and_run.sh --bundle
@@ -139,7 +139,7 @@ bash script/build_and_run.sh --bundle
 Extension bundle (it runs the extension tests first); open the file with Claude Desktop to install it:
 
 ```bash
-bash script/build_claude_desktop.sh dist/Chubi-1.3.0.mcpb
+bash script/build_claude_desktop.sh dist/Capybara-1.3.0.mcpb
 ```
 
 After an update, close and reopen open Artifacts and installed Artifact apps: a view keeps its old page until then,
@@ -149,10 +149,10 @@ and an old page that polls uses up the call budget of the new ones.
 
 | Test file | Covers |
 | --- | --- |
-| `Tests/OrcTests/ClaudeChubiBridgeTests.swift` | Flights only when asked and only once, socket routing and refusals, the extension's Node client against the app's socket server, a stuck audio probe blocking nobody |
+| `Tests/OrcTests/ClaudeCapybaraBridgeTests.swift` | Flights only when asked and only once, socket routing and refusals, the extension's Node client against the app's socket server, a stuck audio probe blocking nobody |
 | `Tests/OrcTests/ClaudeMiniAppsTests.swift` | Which write wins, revisions, size and corrupt files, where a flight starts |
 | `claude-desktop/test/desktop.test.mjs` | The MCP tools end to end against a stand-in app |
-| `claude-desktop/test/chubi.test.mjs` | Socket errors, input checks, long reads |
+| `claude-desktop/test/capybara.test.mjs` | Socket errors, input checks, long reads |
 | `claude-desktop/test/kit.test.mjs` | Retries, late flights, permissions, offline presses, hidden pages, sibling views, the call budget |
 | `claude-desktop/test/xpomodoro.test.mjs` | Both example pages staying in step; the example carries the current kit |
 
@@ -169,13 +169,13 @@ Claude's own permission prompts. Check these by hand:
 | Look at | For |
 | --- | --- |
 | `~/Library/Logs/Claude/main.log`, lines `[ArtifactHostTools] call` | Each Artifact call and its `outcome` (`rate_limited`, `server_unavailable`) |
-| `~/Library/Logs/Claude/mcp-server-Chubi.log` | Whether the extension started |
-| `~/Library/Logs/Chubi/orc.log` | The app's log (test runs write here too) |
-| `~/Library/Application Support/Chubi/Data/<id>/artifact-sync.json` | The saved state |
+| `~/Library/Logs/Claude/mcp-server-Capybara.log` | Whether the extension started |
+| `~/Library/Logs/Capybara/orc.log` | The app's log (test runs write here too) |
+| `~/Library/Application Support/Capybara/Data/<id>/artifact-sync.json` | The saved state |
 
-- **The page says it cannot reach the notch:** open Chubi; check the extension version in Claude Desktop.
+- **The page says it cannot reach the notch:** open Capybara; check the extension version in Claude Desktop.
 - **No sound, or no volume overlay:** macOS `coreaudiod` may be stuck. `sudo killall coreaudiod`, then reopen
-  Chubi.
+  Capybara.
 - **No flight:** the island must be on and Reduce Motion off; at most three cards are in the air at once.
 
 ## What was wrong before, and what changed

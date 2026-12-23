@@ -1,12 +1,12 @@
 import Darwin
 import Foundation
 
-// The Chubi browser extension's native messaging host. The browser starts it (stdio, 4-byte length + JSON per
-// message) and it relays each message as one JSON line to Chubi' `media.sock`, and each line from there back to
-// the extension. When Chubi is not running it keeps trying to connect and drops what arrives meanwhile.
+// The Capybara browser extension's native messaging host. The browser starts it (stdio, 4-byte length + JSON per
+// message) and it relays each message as one JSON line to Capybara' `media.sock`, and each line from there back to
+// the extension. When Capybara is not running it keeps trying to connect and drops what arrives meanwhile.
 
 let socketPath = FileManager.default.homeDirectoryForCurrentUser
-    .appendingPathComponent("Library/Application Support/Chubi/media.sock").path
+    .appendingPathComponent("Library/Application Support/Capybara/media.sock").path
 let stdoutLock = NSLock()
 let socketLock = NSLock()
 var socketFD: Int32 = -1
@@ -61,11 +61,11 @@ func connectSocket() -> Int32 {
     return fd
 }
 
-// Chubi → extension: connect, say hello so the extension resends its state, relay lines; reconnect when it goes.
+// Capybara → extension: connect, say hello so the extension resends its state, relay lines; reconnect when it goes.
 Thread.detachNewThread {
     while true {
         let fd = connectSocket()
-        // Chubi is not running (or is just starting): look again soon, so the notch fills right after launch.
+        // Capybara is not running (or is just starting): look again soon, so the notch fills right after launch.
         guard fd >= 0 else { usleep(400_000); continue }
         socketLock.lock(); socketFD = fd; socketLock.unlock()
         let hello = "{\"type\":\"hello\",\"browserPID\":\(getppid())}\n"
@@ -89,7 +89,7 @@ Thread.detachNewThread {
     }
 }
 
-// Extension → Chubi. JSON from the browser has no raw newlines, so each message is one line.
+// Extension → Capybara. JSON from the browser has no raw newlines, so each message is one line.
 while let header = readExactly(STDIN_FILENO, 4) {
     let length = Int(UInt32(header[0]) | UInt32(header[1]) << 8 | UInt32(header[2]) << 16 | UInt32(header[3]) << 24)
     guard length > 0, length <= 1_048_576, let body = readExactly(STDIN_FILENO, length) else { break }

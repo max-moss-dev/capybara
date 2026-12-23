@@ -46,7 +46,7 @@ final class TryOnViewer: ObservableObject {
         window.contentMinSize = NSSize(width: 420, height: 460)
         window.contentView = NSHostingView(rootView: TryOnViewerView(viewer: self) { [weak self] in self?.close() })
         window.center()
-        window.setFrameAutosaveName("ChubiTryOnViewer")
+        window.setFrameAutosaveName("CapybaraTryOnViewer")
         Self.keepBelowTheNotch(window)
         self.window = window
         window.makeKeyAndOrderFront(nil)

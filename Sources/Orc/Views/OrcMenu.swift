@@ -221,7 +221,7 @@ enum OrcShortcuts {
             Item(title: "Logs", keys: ["⌘", "⇧", "L"]),
         ]),
         Group(title: AppIdentity.name, items: [
-            Item(title: "Show or hide Chubi", keys: ["⌃", "⌥", "Space"]),
+            Item(title: "Show or hide Capybara", keys: ["⌃", "⌥", "Space"]),
             Item(title: "Keyboard shortcuts", keys: ["⌘", "/"]),
         ]),
     ]

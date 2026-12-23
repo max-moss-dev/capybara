@@ -1,0 +1,40 @@
+{
+  "id": "claude-plugin-drag",
+  "title": "Плагін Claude перетягуванням з нотча",
+  "type": "feature",
+  "icon": "extensions",
+  "order": 10,
+  "data": {
+    "summary": "Розширення Capybara.mcpb і плагін Capybara.plugin у нотчі: картка на сторінці Sessions і вкладка Install. Не закомічено, справжній дроп у Claude ще не перевірено.",
+    "context": "# Плагін Claude перетягуванням\n\n2026-11-29. Поки Capybara немає в каталозі плагінів, застосунок несе `Resources/Capybara.plugin` (zip з `.claude-plugin/plugin.json` у корені). Claude приймає `.plugin` і `.zip` у вікні Customize → Plugins → Add → Upload a plugin (перевірено по коду Claude 7.37095.0). Claude Code CLI `--plugin-dir` розпаковує лише `.zip`, тож для нього лишається папка `ClaudePlugin`. Деталі: docs/apps.md.",
+    "tasks": [
+      {
+        "id": "t1",
+        "title": "Пакування Capybara.plugin і вкладка Plugin з перетягуванням",
+        "done": true,
+        "review": true,
+        "note": "script/build_claude_plugin.sh, Views/IslandClaudePlugin.swift"
+      },
+      {
+        "id": "t2",
+        "title": "Плагін 1.1.0: README і шлях через конектор для пісочниці",
+        "done": true,
+        "review": true,
+        "note": "claude-plugin/"
+      },
+      {
+        "id": "t2b",
+        "title": "Картка з розширенням на Sessions, вкладка Install, статус «додано» з файлів Claude",
+        "done": true,
+        "review": true,
+        "note": "Views/IslandClaudeInstall.swift, Services/ClaudeInstallState.swift"
+      },
+      {
+        "id": "t3",
+        "title": "Перетягнути файл у справжній Claude і натиснути Upload",
+        "done": false,
+        "note": "Потрібен Max: встановлює плагін в його акаунт"
+      }
+    ]
+  }
+}

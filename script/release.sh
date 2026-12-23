@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds a universal, ad-hoc signed Chubi.app, wraps it in a DMG and (when a Sparkle key exists)
+# Builds a universal, ad-hoc signed Capybara.app, wraps it in a DMG and (when a Sparkle key exists)
 # signs it and writes appcast.xml. Default is a dry run: nothing is uploaded.
 set -euo pipefail
 
@@ -11,13 +11,13 @@ usage: script/release.sh [--allow-dirty] [--publish]
   (default)      Dry run: build, assemble, create the DMG, sign + write appcast.xml if a key exists.
                  Output goes to dist/release/. Never uploads.
   --allow-dirty  Do not require a clean git tree.
-  --publish      After building, run 'gh release create v<VERSION>' in \$CHUBI_RELEASES_REPO
-                 (default max-moss-dev/chubi-releases) attaching the DMG and appcast.xml.
+  --publish      After building, run 'gh release create v<VERSION>' in \$CAPYBARA_RELEASES_REPO
+                 (default max-moss-dev/capybara-releases) attaching the DMG and appcast.xml.
   --init-keys    One-time, on the Mac that cuts releases: creates an Ed25519 signing key as a plain file
                  (no Keychain) at $KEY_FILE, mode 600, and writes only the PUBLIC key to
                  script/sparkle_public_key.txt. Back the key file up in a password manager and never
                  commit it: losing it means installed copies can no longer be updated.
-                 Override the location with CHUBI_SPARKLE_KEY_FILE.
+                 Override the location with CAPYBARA_SPARKLE_KEY_FILE.
 
 The version comes from the VERSION file; the build number is the git commit count.
 The appcast lists the latest release only (it is served from releases/latest/download).
@@ -26,9 +26,9 @@ USAGE
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Only release builds carry the update feed: a development build never updates itself over local changes.
-export CHUBI_RELEASES_REPO="${CHUBI_RELEASES_REPO:-max-moss-dev/chubi-releases}"
+export CAPYBARA_RELEASES_REPO="${CAPYBARA_RELEASES_REPO:-max-moss-dev/capybara-releases}"
 source "$ROOT_DIR/script/lib/bundle.sh"
-KEY_FILE="${CHUBI_SPARKLE_KEY_FILE:-$HOME/.config/chubi-release/sparkle_ed25519.key}"
+KEY_FILE="${CAPYBARA_SPARKLE_KEY_FILE:-$HOME/.config/capybara-release/sparkle_ed25519.key}"
 
 ALLOW_DIRTY=0
 PUBLISH=0
@@ -87,7 +87,7 @@ for arch in arm64 x86_64; do
 done
 rm -rf "$UNIVERSAL_DIR"
 mkdir -p "$UNIVERSAL_DIR"
-for product in "$PRODUCT_NAME" ChubiMediaHost; do
+for product in "$PRODUCT_NAME" CapybaraMediaHost; do
   lipo -create "${BIN_DIRS[0]}/$product" "${BIN_DIRS[1]}/$product" -output "$UNIVERSAL_DIR/$product"
   # Neither the debug map nor a library search path into this user's home (a toolchain's) may ship: both name the user.
   while IFS= read -r rpath; do

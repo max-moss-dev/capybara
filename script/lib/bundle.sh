@@ -3,12 +3,12 @@
 
 # Swift product (target and module stay "Orc" for now); the bundle and its executable are APP_NAME.
 PRODUCT_NAME="Orc"
-APP_NAME="Chubi"
+APP_NAME="Capybara"
 # macOS permissions and settings are tied to it.
-BUNDLE_ID="app.chubi.mac"
+BUNDLE_ID="app.capybara.mac"
 MIN_SYSTEM_VERSION="13.0"
-# No update feed until Chubi has its own releases repo: Orc's feed would replace this app with Orc.
-RELEASES_REPO="${CHUBI_RELEASES_REPO:-}"
+# No update feed until Capybara has its own releases repo: Orc's feed would replace this app with Orc.
+RELEASES_REPO="${CAPYBARA_RELEASES_REPO:-}"
 FEED_URL="https://github.com/$RELEASES_REPO/releases/latest/download/appcast.xml"
 SPARKLE_KEY_FILE="$ROOT_DIR/script/sparkle_public_key.txt"
 SPARKLE_FRAMEWORK="$ROOT_DIR/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
@@ -67,7 +67,7 @@ write_info_plist() {
       <string>$BUNDLE_ID</string>
       <key>CFBundleURLSchemes</key>
       <array>
-        <string>chubi</string>
+        <string>capybara</string>
       </array>
     </dict>
   </array>
@@ -114,7 +114,7 @@ PLIST
 }
 
 # assemble_bundle <app_bundle> <built_binary>
-# Lays out Chubi.app (Info.plist, icon, binary, Sparkle.framework) and ad-hoc signs it inside-out, with a designated
+# Lays out Capybara.app (Info.plist, icon, binary, Sparkle.framework) and ad-hoc signs it inside-out, with a designated
 # requirement fixed to the bundle id so privacy grants survive rebuilds.
 assemble_bundle() (
   local bundle="$1" binary="$2"
@@ -124,7 +124,7 @@ assemble_bundle() (
   [[ -d "$SPARKLE_FRAMEWORK" ]] || { echo "Sparkle.framework not found at $SPARKLE_FRAMEWORK (run swift build first)" >&2; return 1; }
 
   local extension_stage
-  extension_stage="$(mktemp -d "${TMPDIR:-/tmp}/chubi-extension.XXXXXXXX")" || return 1
+  extension_stage="$(mktemp -d "${TMPDIR:-/tmp}/capybara-extension.XXXXXXXX")" || return 1
   trap 'rm -rf "$extension_stage"' EXIT
   bash "$ROOT_DIR/script/build_claude_desktop.sh" "$extension_stage/$APP_NAME.mcpb" || return 1
 
@@ -136,8 +136,8 @@ assemble_bundle() (
   cp "$binary" "$contents/MacOS/$APP_NAME"
   chmod +x "$contents/MacOS/$APP_NAME"
   # The browser extension's native messaging host, built by the same `swift build` next to the app's binary.
-  local host="$(dirname "$binary")/ChubiMediaHost"
-  if [[ -f "$host" ]]; then cp "$host" "$contents/MacOS/ChubiMediaHost"; chmod +x "$contents/MacOS/ChubiMediaHost"; fi
+  local host="$(dirname "$binary")/CapybaraMediaHost"
+  if [[ -f "$host" ]]; then cp "$host" "$contents/MacOS/CapybaraMediaHost"; chmod +x "$contents/MacOS/CapybaraMediaHost"; fi
   # The unpacked extension, so Settings can show it for "Load unpacked".
   [[ -d "$ROOT_DIR/browser-extension/chromium" ]] && ditto "$ROOT_DIR/browser-extension/chromium" "$contents/Resources/BrowserExtension"
   # The Claude Code plugin also ships with the app for users without a source checkout.
@@ -145,7 +145,7 @@ assemble_bundle() (
   cp "$extension_stage/$APP_NAME.mcpb" "$contents/Resources/$APP_NAME.mcpb"
   # The same plugin as one file, to drag from the notch into Claude's "Upload a plugin" window.
   cp "$extension_stage/$APP_NAME.plugin" "$contents/Resources/$APP_NAME.plugin"
-  # The apps Chubi ships (island pages), read only inside the bundle.
+  # The apps Capybara ships (island pages), read only inside the bundle.
   rm -rf "$contents/Resources/Apps"
   [[ -d "$ROOT_DIR/Apps" ]] && ditto "$ROOT_DIR/Apps" "$contents/Resources/Apps"
   write_info_plist "$contents/Info.plist"
@@ -163,13 +163,13 @@ assemble_bundle() (
   local target out identity="${SIGN_IDENTITY:--}" flags=()
   [[ "$identity" != "-" ]] && flags=(--options runtime --timestamp)
   local targets=("$fw/Versions/B/Autoupdate" "$fw/Versions/B/Updater.app" "$fw")
-  [[ -f "$contents/MacOS/ChubiMediaHost" ]] && targets+=("$contents/MacOS/ChubiMediaHost")
+  [[ -f "$contents/MacOS/CapybaraMediaHost" ]] && targets+=("$contents/MacOS/CapybaraMediaHost")
   targets+=("$bundle")
   local own
   for target in "${targets[@]}"; do
     own=()
     # Under the hardened runtime the app itself must be entitled to the camera, the microphone and the calendars.
-    [[ "$identity" != "-" && "$target" == "$bundle" ]] && own=(--entitlements "$ROOT_DIR/script/Chubi.entitlements")
+    [[ "$identity" != "-" && "$target" == "$bundle" ]] && own=(--entitlements "$ROOT_DIR/script/Capybara.entitlements")
     # An ad-hoc signature's default designated requirement is the build's own hash, so every rebuild looks like a new
     # app to TCC: the Screen Recording (and camera, microphone…) switch stays on in System Settings but no longer
     # applies. Pinning the requirement to the bundle id keeps one grant valid across rebuilds.

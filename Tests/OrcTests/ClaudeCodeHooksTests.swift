@@ -30,7 +30,7 @@ struct ClaudeCodeHooksTests {
         let pre = try #require(hooks["PreToolUse"] as? [[String: Any]])
         #expect(pre.first?["matcher"] as? String == "*")
         #expect(ClaudeCodeHooks.isConnected(settingsURL: url))
-        #expect(FileManager.default.fileExists(atPath: url.appendingPathExtension("chubi-backup").path))
+        #expect(FileManager.default.fileExists(atPath: url.appendingPathExtension("capybara-backup").path))
     }
 
     @Test func disconnectRemovesOnlyOrcHooks() throws {

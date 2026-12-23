@@ -1,10 +1,10 @@
 import Foundation
 
 /// What Claude artifacts and miniapps ask of the app: shared state and flights. Miniapp pages come through
-/// `RuntimeBridgeDispatcher`, the Claude Desktop extension through the island socket (claude-desktop/server/chubi.js).
+/// `RuntimeBridgeDispatcher`, the Claude Desktop extension through the island socket (claude-desktop/server/capybara.js).
 /// See docs/claude-artifacts.md. The store and the screen are passed in, so tests run it without either.
 @MainActor
-struct ClaudeChubiBridge {
+struct ClaudeCapybaraBridge {
     /// An installed Claude miniapp: its name, its data folder, and how its open pages hear about a change.
     struct App {
         /// The miniapp in the island, so a flight can wait for what it publishes.
@@ -19,8 +19,8 @@ struct ClaudeChubiBridge {
     /// Plays a flight, for one miniapp or none; false when nothing flew.
     var fly: @MainActor (_ options: [String: Any], _ fallbackTitle: String, _ appID: UUID?) -> Bool
 
-    static func live(store: AppStore) -> ClaudeChubiBridge {
-        ClaudeChubiBridge(
+    static func live(store: AppStore) -> ClaudeCapybaraBridge {
+        ClaudeCapybaraBridge(
             app: { id in
                 guard ClaudeMiniApps.owns(id), let found = store.runtimeWebApps.first(where: { $0.runtimeID == id }) else { return nil }
                 return live(app: found, store: store)
@@ -66,7 +66,7 @@ struct ClaudeChubiBridge {
         switch message["op"] as? String {
         case "notch-flight":
             return IslandIngress.reply(["result": ["played": fly(params, "Claude", nil)]])
-        case "chubi-app":
+        case "capybara-app":
             // A flight without a miniapp is `notch-flight`; here only the shared state.
             guard let id = message["id"] as? String, let method = message["method"] as? String,
                   ["artifactSyncRead", "artifactSyncWrite"].contains(method), let target = app(id) else {

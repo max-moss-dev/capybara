@@ -4,7 +4,7 @@ import Foundation
 /// Accounts the user connected in Settings → Connectors, and the requests apps make through them.
 ///
 /// Safety model:
-/// - The credential stays in Orc. It lives in a file only the user can read (`Chubi/Connectors/<id>.json`, 0600),
+/// - The credential stays in Orc. It lives in a file only the user can read (`Capybara/Connectors/<id>.json`, 0600),
 ///   like the GitHub token: Orc is ad-hoc signed, so the Keychain would ask for the password after every rebuild.
 /// - An app must list the connector in its manifest's `connections`, and the user approves each app once.
 /// - Orc sends requests only to the connector's own API address, checks every write against `ConnectorPolicy`
@@ -177,7 +177,7 @@ final class ConnectorService: ObservableObject {
         let what = spec.access == .write
             ? "It can read your \(spec.id.title) data, log time, start and stop timers and change a task's status."
             : "It can read your \(spec.id.title) data. It cannot change anything."
-        alert.informativeText = [spec.reason, what, "Chubi keeps the token; the app never sees it. You can revoke this in Settings → Integrations."]
+        alert.informativeText = [spec.reason, what, "Capybara keeps the token; the app never sees it. You can revoke this in Settings → Integrations."]
             .compactMap { $0 }.joined(separator: "\n\n")
         alert.addButton(withTitle: "Don't Allow")
         alert.addButton(withTitle: "Allow")

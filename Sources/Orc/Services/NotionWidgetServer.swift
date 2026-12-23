@@ -178,7 +178,7 @@ enum NotionWidgetPage {
     let acked = false;
 
     const api = (path, body) => fetch(path + '?k=' + encodeURIComponent(key), body ? { method: 'POST', body: JSON.stringify(body) } : {}).then(r => r.json());
-    window.addEventListener('message', (e) => { if (e.data && e.data.__chubi === 'widgetAck') acked = true; });
+    window.addEventListener('message', (e) => { if (e.data && e.data.__capybara === 'widgetAck') acked = true; });
 
     const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, t = n => String(n).padStart(2, '0'); return h ? h + ':' + t(m) + ':' + t(x) : m + ':' + t(x); };
     const due = (t) => { if (!t.due) return ''; const d = new Date(t.due), today = new Date(); const same = d.toDateString() === today.toDateString(); return same ? (t.hasTime ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Today') : d.toLocaleDateString([], { month: 'short', day: 'numeric' }); };
@@ -186,7 +186,7 @@ enum NotionWidgetPage {
 
     function render() {
       const list = document.getElementById('list');
-      if (!data.connected) { list.innerHTML = '<div class="note">Connect Notion in Chubi: Settings → Integrations → Notion.</div>'; return; }
+      if (!data.connected) { list.innerHTML = '<div class="note">Connect Notion in Capybara: Settings → Integrations → Notion.</div>'; return; }
       if (data.error) { list.innerHTML = '<div class="note"></div>'; list.firstChild.textContent = data.error; return; }
       if (!data.tasks.length) { list.innerHTML = '<div class="note">No open tasks.</div>'; return; }
       list.innerHTML = '';
@@ -208,16 +208,16 @@ enum NotionWidgetPage {
       const r = row.getBoundingClientRect();
       acked = false;
       // With the browser extension the Notion tab flies the card from this exact row; without it the app flies it from the click.
-      try { parent.postMessage({ __chubiWidget: 'start', id: t.id, title: t.title, url: t.url || '', rect: { x: r.x, y: r.y, w: r.width, h: r.height }, inner: { w: innerWidth, h: innerHeight } }, '*'); } catch (_) {}
+      try { parent.postMessage({ __capybaraWidget: 'start', id: t.id, title: t.title, url: t.url || '', rect: { x: r.x, y: r.y, w: r.width, h: r.height }, inner: { w: innerWidth, h: innerHeight } }, '*'); } catch (_) {}
       setTimeout(() => { if (!acked) api('/notion/start', { id: t.id, title: t.title, url: t.url || '', x: e.screenX, y: e.screenY }).then(refresh); else setTimeout(refresh, 400); }, 350);
     }
 
     function stop() {
-      try { parent.postMessage({ __chubiWidget: 'stop' }, '*'); } catch (_) {}
+      try { parent.postMessage({ __capybaraWidget: 'stop' }, '*'); } catch (_) {}
       api('/notion/stop', {}).then(() => setTimeout(refresh, 300));
     }
 
-    function refresh() { api('/notion/tasks').then(d => { data = d; render(); }).catch(() => { data = { connected: true, tasks: [], running: [], error: 'Chubi is not running.' }; render(); }); }
+    function refresh() { api('/notion/tasks').then(d => { data = d; render(); }).catch(() => { data = { connected: true, tasks: [], running: [], error: 'Capybara is not running.' }; render(); }); }
     setInterval(() => { for (const c of document.querySelectorAll('.clock')) c.textContent = clock(Date.now() - Number(c.dataset.at)); }, 1000);
     setInterval(refresh, 5000);
     refresh();

@@ -1,8 +1,8 @@
 import AppKit
 
-/// Chubi's silhouette for the menu bar: the round body with its forelock and two eyes cut out. A template image, so
-/// macOS tints it for light, dark and highlighted menu bars. The app icon is drawn from `Assets/Chubi.svg`.
-enum ChubiGlyph {
+/// Capybara's silhouette for the menu bar: the round body with its forelock and two eyes cut out. A template image, so
+/// macOS tints it for light, dark and highlighted menu bars. The app icon is drawn from `Assets/Capybara.svg`.
+enum CapybaraGlyph {
     static let menuBar: NSImage = {
         // Drawn on an 18×18 point grid, y upward.
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { rect in

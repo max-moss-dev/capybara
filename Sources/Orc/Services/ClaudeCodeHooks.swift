@@ -321,7 +321,7 @@ final class ClaudeCodeHooks {
             let answer = await askPermission(source: source, key: ask, content: question, payload: payload)
             switch answer {
             case "allow": return Self.decision(["behavior": "allow"])
-            case "deny": return Self.decision(["behavior": "deny", "message": "The user denied this from the Chubi island."])
+            case "deny": return Self.decision(["behavior": "deny", "message": "The user denied this from the Capybara island."])
             default: return ""
             }
         case "Notification":
@@ -544,7 +544,7 @@ final class ClaudeCodeHooks {
         if let data = try? Data(contentsOf: settingsURL), !data.isEmpty {
             guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw ConnectError.unreadable(settingsURL) }
             root = object
-            let backup = settingsURL.appendingPathExtension("chubi-backup")
+            let backup = settingsURL.appendingPathExtension("capybara-backup")
             try? manager.removeItem(at: backup)
             try manager.copyItem(at: settingsURL, to: backup)
         }

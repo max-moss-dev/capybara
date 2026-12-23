@@ -4,7 +4,7 @@
   "type": "tasks",
   "icon": "device-camera",
   "data": {
-    "summary": "Одне сховище й один перегляд для Media (колишні Files), Clipboard, Screenshot, Recorder, Player. Гілка claude/chubi-image-preview, не закомічено.",
+    "summary": "Одне сховище й один перегляд для Media (колишні Files), Clipboard, Screenshot, Recorder, Player. Гілка claude/capybara-image-preview, не закомічено.",
     "showProgress": true,
     "tasks": [
       {

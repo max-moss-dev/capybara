@@ -122,7 +122,7 @@ struct IntegrationsSettingsView: View {
             Button("Allow access…") {
                 Task {
                     do { try await integration.authorize(); registry.setError(nil, for: integration.id) }
-                    catch { registry.setError("Access was not granted. Allow \(integration.name) for Chubi in System Settings → Privacy & Security.", for: integration.id) }
+                    catch { registry.setError("Access was not granted. Allow \(integration.name) for Capybara in System Settings → Privacy & Security.", for: integration.id) }
                     refresh += 1
                     IntegrationRunner.shared.refreshAll()
                 }

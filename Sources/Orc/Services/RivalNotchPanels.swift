@@ -3,7 +3,7 @@ import Foundation
 
 /// Other apps that draw their own panel at the notch, and who gets to draw it.
 ///
-/// Chubi and Orc are two builds of the same island and honour each other: the owner chosen in either app's menu bar
+/// Capybara and Orc are two builds of the same island and honour each other: the owner chosen in either app's menu bar
 /// menu is sent to the other (distributed notification), the newest choice wins, and the one that is not the owner keeps
 /// running (timers, music, integrations) but draws no notch. Other notch apps (NotchNook, Alcove, ...) cannot be told:
 /// choosing one of them as the owner makes this app give way while that app runs.
@@ -22,9 +22,9 @@ final class RivalNotchPanels: ObservableObject {
     }
 
     /// This app, as the owner setting names it.
-    nonisolated static let selfKey = "chubi"
-    nonisolated static let selfName = "Chubi"
-    nonisolated static let channel = Notification.Name("app.chubi.notchOwner")
+    nonisolated static let selfKey = "capybara"
+    nonisolated static let selfName = "Capybara"
+    nonisolated static let channel = Notification.Name("app.capybara.notchOwner")
     /// Who draws when nobody has chosen and both run: this app (Orc is told so, see `current`).
     nonisolated static let defaultOwner: String? = nil
 
@@ -87,7 +87,7 @@ final class RivalNotchPanels: ObservableObject {
         Self.yields(owner: store.settings.islandNotchOwner, running: running.map(\.name))
     }
 
-    /// Pure rule. The chosen owner counts while it is this app or runs; otherwise the default owner does (Chubi over
+    /// Pure rule. The chosen owner counts while it is this app or runs; otherwise the default owner does (Capybara over
     /// Orc), so two apps never both draw. Give way when the one that counts is another app that runs.
     nonisolated static func yields(owner: String?, running: [String]) -> Bool {
         let running = Set(running.map { $0.lowercased() })

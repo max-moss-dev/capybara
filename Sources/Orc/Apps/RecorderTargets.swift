@@ -435,7 +435,7 @@ struct RecordableWindow: Identifiable {
         return "\(app) — \(title)"
     }
 
-    /// Normal windows on screen, front to back, without Chubi' own.
+    /// Normal windows on screen, front to back, without Capybara' own.
     static func list() async -> [RecordableWindow] {
         guard let content = try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true) else { return [] }
         let own = Bundle.main.bundleIdentifier
@@ -449,7 +449,7 @@ struct RecordableWindow: Identifiable {
 /// Records one window with ScreenCaptureKit (it follows the window when moved and ignores what covers it) into a
 /// QuickTime movie, with the microphone when asked. Runs on its own queue; callers only start and stop it.
 final class WindowCapture: NSObject, SCStreamOutput, SCStreamDelegate, AVCaptureAudioDataOutputSampleBufferDelegate, @unchecked Sendable {
-    private let queue = DispatchQueue(label: "app.chubi.recorder.window")
+    private let queue = DispatchQueue(label: "app.capybara.recorder.window")
     private let file: URL
     private var writer: AVAssetWriter?
     private var video: AVAssetWriterInput?
@@ -529,7 +529,7 @@ final class WindowCapture: NSObject, SCStreamOutput, SCStreamDelegate, AVCapture
             configuration.capturesAudio = true
             configuration.sampleRate = 48_000
             configuration.channelCount = 2
-            // What Chubi itself plays (its soft chimes) is not in the video.
+            // What Capybara itself plays (its soft chimes) is not in the video.
             configuration.excludesCurrentProcessAudio = true
         }
         let stream = SCStream(filter: plan.filter, configuration: configuration, delegate: self)

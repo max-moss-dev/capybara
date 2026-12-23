@@ -10,11 +10,11 @@ import Testing
         #expect(!ClaudeInstallState.extensionAdded(installations: none, folders: ["ant.dir.gh.k6l3.osascript"]))
         #expect(!ClaudeInstallState.extensionAdded(installations: nil))
         #expect(!ClaudeInstallState.extensionAdded(installations: json("not json")))
-        let added = json(#"{"extensions": {"local.mcpb.chubi.chubi": {}}}"#)
+        let added = json(#"{"extensions": {"local.mcpb.capybara.capybara": {}}}"#)
         #expect(ClaudeInstallState.extensionAdded(installations: added))
-        #expect(ClaudeInstallState.extensionAdded(installations: nil, folders: ["local.mcpb.chubi.chubi"]))
-        // The old name does not count: Chubi replaced it.
-        let old = json(#"{"extensions": {"local.mcpb.notchapps.notchapps": {}}}"#)
+        #expect(ClaudeInstallState.extensionAdded(installations: nil, folders: ["local.mcpb.capybara.capybara"]))
+        // The old name does not count: Capybara replaced it.
+        let old = json(#"{"extensions": {"local.mcpb.capybara.capybara": {}}}"#)
         #expect(!ClaudeInstallState.extensionAdded(installations: old))
     }
 
@@ -26,7 +26,7 @@ import Testing
 
         let support = home.appendingPathComponent("Library/Application Support/Claude", isDirectory: true)
         try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
-        try json(#"{"extensions": {"local.mcpb.chubi.chubi": {}}}"#)
+        try json(#"{"extensions": {"local.mcpb.capybara.capybara": {}}}"#)
             .write(to: support.appendingPathComponent("extensions-installations.json"))
         #expect(ClaudeInstallState.read(home: home) == ClaudeInstallState(extensionAdded: true))
     }

@@ -51,7 +51,7 @@ enum TryOnError: LocalizedError, Equatable {
         case .timedOut: "Codex took too long."
         case .failed(let message): message
         case .noImage: "Codex did not make a picture."
-        case .unreadable: "That is not a picture Chubi can read."
+        case .unreadable: "That is not a picture Capybara can read."
         }
     }
 }

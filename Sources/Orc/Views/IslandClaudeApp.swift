@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Claude app: the sessions as they run (and the recent ones), the tokens they spend, and the files that add Chubi to Claude.
+/// The Claude app: the sessions as they run (and the recent ones), the tokens they spend, and the files that add Capybara to Claude.
 struct IslandClaudeApp: View {
     @ObservedObject var service: IslandService
     @ObservedObject var store: AppStore

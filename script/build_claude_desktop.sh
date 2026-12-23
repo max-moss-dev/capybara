@@ -2,11 +2,11 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-destination="${1:-$root/dist/Chubi.mcpb}"
+destination="${1:-$root/dist/Capybara.mcpb}"
 if [[ "$destination" != /* ]]; then
   destination="$PWD/$destination"
 fi
-staging="$(mktemp -d "${TMPDIR:-/tmp}/chubi-mcpb.XXXXXXXX")"
+staging="$(mktemp -d "${TMPDIR:-/tmp}/capybara-mcpb.XXXXXXXX")"
 trap 'rm -rf "$staging"' EXIT
 
 source_dir="$root/claude-desktop"
@@ -17,8 +17,8 @@ cd "$staging/bundle"
 npm ci --omit=dev --ignore-scripts --no-bin-links --no-audit --no-fund
 npm test
 
-zip -q -r -X "$staging/Chubi.mcpb" manifest.json package.json server node_modules -x 'node_modules/.package-lock.json'
-unzip -tqq "$staging/Chubi.mcpb"
+zip -q -r -X "$staging/Capybara.mcpb" manifest.json package.json server node_modules -x 'node_modules/.package-lock.json'
+unzip -tqq "$staging/Capybara.mcpb"
 mkdir -p "$(dirname "$destination")"
-mv "$staging/Chubi.mcpb" "$destination"
+mv "$staging/Capybara.mcpb" "$destination"
 printf '%s\n' "$destination"

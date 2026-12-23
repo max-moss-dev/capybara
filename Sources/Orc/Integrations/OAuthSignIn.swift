@@ -2,21 +2,21 @@ import AppKit
 import CryptoKit
 import Foundation
 
-/// "Sign in with X": opens the service in the browser through Chubi' auth server, which holds the client secret.
+/// "Sign in with X": opens the service in the browser through Capybara' auth server, which holds the client secret.
 /// The token comes back once, bound to a random verifier only this app knows (PKCE style), so a copied link is useless.
 /// See server/ and docs/integrations.md.
 @MainActor
 final class OAuthSignIn: ObservableObject {
     static let shared = OAuthSignIn()
-    static let scheme = "chubi"
+    static let scheme = "capybara"
 
-    /// The auth server. Override with the `CHUBI_AUTH_URL` environment variable or the `AuthServerURL` default
-    /// when testing against `wrangler dev`. The `.invalid` address is a placeholder until Chubi has a domain.
+    /// The auth server. Override with the `CAPYBARA_AUTH_URL` environment variable or the `AuthServerURL` default
+    /// when testing against `wrangler dev`. The `.invalid` address is a placeholder until Capybara has a domain.
     static var serverURL: URL {
-        let text = ProcessInfo.processInfo.environment["CHUBI_AUTH_URL"]
+        let text = ProcessInfo.processInfo.environment["CAPYBARA_AUTH_URL"]
             ?? UserDefaults.standard.string(forKey: "AuthServerURL")
-            ?? "https://auth.chubi.invalid"
-        return URL(string: text) ?? URL(string: "https://auth.chubi.invalid")!
+            ?? "https://auth.capybara.invalid"
+        return URL(string: text) ?? URL(string: "https://auth.capybara.invalid")!
     }
 
     /// Whether there is an auth server to sign in through. Until there is, services connect with a token only.
@@ -51,7 +51,7 @@ final class OAuthSignIn: ObservableObject {
         return components.url!
     }
 
-    /// `chubi://oauth/<provider>?handoff=…&state=…`
+    /// `capybara://oauth/<provider>?handoff=…&state=…`
     nonisolated static func parseCallback(_ url: URL) -> (provider: String, handoff: String, state: String)? {
         guard url.scheme == scheme, url.host == "oauth",
               let provider = url.pathComponents.dropFirst().first, !provider.isEmpty,
@@ -77,7 +77,7 @@ final class OAuthSignIn: ObservableObject {
 
     func cancel(_ integrationID: String) { waiting.remove(integrationID) }
 
-    /// The browser sent the user back (`chubi://oauth/…`).
+    /// The browser sent the user back (`capybara://oauth/…`).
     func handle(url: URL) {
         guard let callback = Self.parseCallback(url), let attempt = pending.removeValue(forKey: callback.state),
               attempt.provider == callback.provider else { return }

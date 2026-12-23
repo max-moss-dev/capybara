@@ -1,12 +1,12 @@
 {
-  "name": "chubi-local",
-  "description": "Claude Code integration for the macOS Chubi launcher.",
-  "owner": { "name": "Chubi" },
+  "name": "capybara-local",
+  "description": "Claude Code integration for the macOS Capybara launcher.",
+  "owner": { "name": "Capybara" },
   "plugins": [
     {
-      "name": "chubi",
+      "name": "capybara",
       "source": "./claude-plugin",
-      "description": "Create custom Chubi miniapps from Claude Code."
+      "description": "Create custom Capybara miniapps from Claude Code."
     }
   ]
 }

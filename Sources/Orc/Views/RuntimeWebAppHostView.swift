@@ -77,7 +77,7 @@ private struct RuntimeWebView: NSViewRepresentable {
         #if DEBUG
         configuration.preferences.setValue(true, forKey: "developerExtrasEnabled")
         #endif
-        configuration.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "chubiBridge")
+        configuration.userContentController.addScriptMessageHandler(context.coordinator, contentWorld: .page, name: "capybaraBridge")
         configuration.userContentController.addUserScript(WKUserScript(
             source: injectedBridgeScript,
             injectionTime: .atDocumentStart,
@@ -165,7 +165,7 @@ private struct RuntimeWebView: NSViewRepresentable {
     }
 
     static func dismantleNSView(_ webView: WKWebView, coordinator: Coordinator) {
-        webView.configuration.userContentController.removeScriptMessageHandler(forName: "chubiBridge", contentWorld: .page)
+        webView.configuration.userContentController.removeScriptMessageHandler(forName: "capybaraBridge", contentWorld: .page)
         webView.configuration.userContentController.removeScriptMessageHandler(forName: WebPointerStabilizer.handlerName)
         if coordinator.surface == .main {
             webView.configuration.userContentController.removeScriptMessageHandler(forName: WebBackgroundTracker.handlerName)
@@ -235,21 +235,21 @@ private struct RuntimeWebView: NSViewRepresentable {
         return "<html><body style=\"font:13px -apple-system;color:#888;display:grid;place-items:center;height:90vh;white-space:pre-wrap;text-align:center\">\(escaped)</body></html>"
     }
 
-    /// `window.chubi`: what a bundled app's page may ask Chubi for. See docs/apps.md.
+    /// `window.capybara`: what a bundled app's page may ask Capybara for. See docs/apps.md.
     private var injectedBridgeScript: String {
         """
         (function () {
           // WebKit turns a trackpad pinch over a page into gesture events: the island's big view follows them.
           let sent = false;
           const send = e => {
-            if (sent || !window.chubi || window.chubi.environment.surface !== 'island') return;
-            if (e.scale > 1.1 || e.scale < 0.9) { sent = true; window.chubi.invoke('islandPinch', { scale: e.scale }); }
+            if (sent || !window.capybara || window.capybara.environment.surface !== 'island') return;
+            if (e.scale > 1.1 || e.scale < 0.9) { sent = true; window.capybara.invoke('islandPinch', { scale: e.scale }); }
           };
           window.addEventListener('gesturestart', e => { sent = false; e.preventDefault(); }, { passive: false });
           window.addEventListener('gesturechange', e => { e.preventDefault(); send(e); }, { passive: false });
           window.addEventListener('gestureend', e => { e.preventDefault(); sent = false; }, { passive: false });
         })();
-        window.chubi = {
+        window.capybara = {
           environment: {
             version: 1,
             permissions: \(permissionsJSONString),
@@ -257,7 +257,7 @@ private struct RuntimeWebView: NSViewRepresentable {
             surface: '\(surface.rawValue)'
           },
           invoke(method, params = {}) {
-            return window.webkit.messageHandlers.chubiBridge.postMessage({ method, params });
+            return window.webkit.messageHandlers.capybaraBridge.postMessage({ method, params });
           },
           getCPUUsage() { return this.invoke('getCPUUsage'); },
           getMemoryUsage() { return this.invoke('getMemoryUsage'); },
@@ -266,15 +266,15 @@ private struct RuntimeWebView: NSViewRepresentable {
           performActiveAppAction(params) { return this.invoke('performActiveAppAction', params); },
           getAppState() { return this.invoke('getAppState'); },
           artifactSync: {
-            read() { return window.chubi.invoke('artifactSyncRead'); },
+            read() { return window.capybara.invoke('artifactSyncRead'); },
             write(state, options = {}) {
-              return window.chubi.invoke('artifactSyncWrite', { state, expectedRevision: options.expectedRevision, flight: options.flight });
+              return window.capybara.invoke('artifactSyncWrite', { state, expectedRevision: options.expectedRevision, flight: options.flight });
             },
             onChange(callback) {
-              return window.chubi.surfaces.on(event => { if (event.type === 'artifactSync') callback(event.data); });
+              return window.capybara.surfaces.on(event => { if (event.type === 'artifactSync') callback(event.data); });
             }
           },
-          artifactFlight(options = {}) { return window.chubi.invoke('artifactFlight', options); },
+          artifactFlight(options = {}) { return window.capybara.invoke('artifactFlight', options); },
           setAppState(params) { return this.invoke('setAppState', params); },
           readDataFile(name) { return this.invoke('readDataFile', { name }).then(r => r && r.text); },
           copyToClipboard(text) { return this.invoke('copyToClipboard', { text }); },
@@ -282,41 +282,41 @@ private struct RuntimeWebView: NSViewRepresentable {
           notify(title, body) { return this.invoke('notify', { title: title || '', body: body || '' }); },
           surfaces: {
             listeners: new Set(),
-            list() { return window.chubi.invoke('getSurfaces'); },
-            post(data, zone) { return window.chubi.invoke('surfacePost', { data, zone, from: window.chubi.environment.surface }); },
+            list() { return window.capybara.invoke('getSurfaces'); },
+            post(data, zone) { return window.capybara.invoke('surfacePost', { data, zone, from: window.capybara.environment.surface }); },
             on(callback) { this.listeners.add(callback); return () => this.listeners.delete(callback); }
           },
           surface(zone) {
-            const chubi = window.chubi;
+            const capybara = window.capybara;
             return {
               zone,
-              update(content) { return chubi.invoke('surfaceUpdate', Object.assign({}, content || {}, { zone })); },
-              end(id) { return chubi.invoke('surfaceEnd', id == null ? { zone } : { zone, id: String(id) }); },
-              tracked() { return chubi.invoke('surfaceTracked', { zone }).then(r => !!(r && r.tracked)); },
-              view() { return chubi.invoke('surfaceView', { zone }).then(r => ({ big: !!(r && r.big) })); },
-              resize(size) { window.__chubiSizesItself = true; return chubi.invoke('surfaceResize', Object.assign({}, typeof size === 'number' ? { height: size } : (size || {}), { zone })); },
-              post(data) { return chubi.surfaces.post(data, zone); },
+              update(content) { return capybara.invoke('surfaceUpdate', Object.assign({}, content || {}, { zone })); },
+              end(id) { return capybara.invoke('surfaceEnd', id == null ? { zone } : { zone, id: String(id) }); },
+              tracked() { return capybara.invoke('surfaceTracked', { zone }).then(r => !!(r && r.tracked)); },
+              view() { return capybara.invoke('surfaceView', { zone }).then(r => ({ big: !!(r && r.big) })); },
+              resize(size) { window.__capybaraSizesItself = true; return capybara.invoke('surfaceResize', Object.assign({}, typeof size === 'number' ? { height: size } : (size || {}), { zone })); },
+              post(data) { return capybara.surfaces.post(data, zone); },
               on(type, callback) {
-                return chubi.surfaces.on(event => { if (event.type === type && (event.data || {}).zone === zone) callback(event.data || {}); });
+                return capybara.surfaces.on(event => { if (event.type === type && (event.data || {}).zone === zone) callback(event.data || {}); });
               }
             };
           },
           get island() { return this.surface('island'); },
-          app: { open() { return window.chubi.invoke('openSelf'); } },
+          app: { open() { return window.capybara.invoke('openSelf'); } },
           tracker: {
-            get(offset = 0) { return window.chubi.invoke('trackerGet', { offset }); },
-            setOn(on, offset = 0) { return window.chubi.invoke('trackerSetOn', { on, offset }); },
-            open(source) { return window.chubi.invoke('trackerOpen', { source }); }
+            get(offset = 0) { return window.capybara.invoke('trackerGet', { offset }); },
+            setOn(on, offset = 0) { return window.capybara.invoke('trackerSetOn', { on, offset }); },
+            open(source) { return window.capybara.invoke('trackerOpen', { source }); }
           },
           productive: {
-            get() { return window.chubi.invoke('productiveGet'); },
-            setLimit(taskId, minutes) { return window.chubi.invoke('productiveSetLimit', { taskId, minutes }); },
-            command(action, key, on) { return window.chubi.invoke('productiveCommand', { action, key, on }); }
+            get() { return window.capybara.invoke('productiveGet'); },
+            setLimit(taskId, minutes) { return window.capybara.invoke('productiveSetLimit', { taskId, minutes }); },
+            command(action, key, on) { return window.capybara.invoke('productiveCommand', { action, key, on }); }
           },
           connections: {
-            status(id) { return window.chubi.invoke('connectorStatus', { id }); },
+            status(id) { return window.capybara.invoke('connectorStatus', { id }); },
             request(id, options = {}) {
-              return window.chubi.invoke('connectorRequest', { id, method: options.method || 'GET', path: options.path || '', query: options.query || {}, body: options.body == null ? null : options.body });
+              return window.capybara.invoke('connectorRequest', { id, method: options.method || 'GET', path: options.path || '', query: options.query || {}, body: options.body == null ? null : options.body });
             }
           },
           settings: {
@@ -326,7 +326,7 @@ private struct RuntimeWebView: NSViewRepresentable {
             all() { return Object.assign({}, this.values); },
             set(id, value) {
               this.values[id] = value;
-              return window.chubi.invoke('setSetting', { id, value });
+              return window.capybara.invoke('setSetting', { id, value });
             },
             on(callback) { this.listeners.add(callback); return () => this.listeners.delete(callback); }
           },

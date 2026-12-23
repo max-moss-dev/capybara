@@ -1,4 +1,4 @@
-// Chubi auth server. It exists because a client secret cannot ship inside a Mac app: the app opens
+// Capybara auth server. It exists because a client secret cannot ship inside a Mac app: the app opens
 // /start in the browser, the service sends the user back to /callback, this server swaps the code for a token with
 // the secret and hands the token to the app once, through a short-lived handoff the app proves it owns (PKCE).
 // Tokens are never stored beyond that handoff (120 s) and never logged.
@@ -6,7 +6,7 @@ import { providers, credentials } from "./providers.js";
 
 const HANDOFF_SECONDS = 120;
 const STATE_SECONDS = 600;
-const SCHEME = "chubi";
+const SCHEME = "capybara";
 
 const encoder = new TextEncoder();
 
@@ -50,7 +50,7 @@ function json(body, status = 200) {
 }
 
 function page(message) {
-  return new Response(`<!doctype html><meta charset="utf-8"><title>Chubi</title><body style="font:16px system-ui;margin:4rem auto;max-width:28rem;text-align:center;color:#222"><p>${message}</p>`,
+  return new Response(`<!doctype html><meta charset="utf-8"><title>Capybara</title><body style="font:16px system-ui;margin:4rem auto;max-width:28rem;text-align:center;color:#222"><p>${message}</p>`,
     { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
@@ -77,7 +77,7 @@ export async function handle(request, env, now = Date.now()) {
     const challenge = url.searchParams.get("challenge");
     const appState = url.searchParams.get("state");
     if (!provider || !creds) return page("This service is not available yet.");
-    if (!challenge || !appState || challenge.length > 128 || appState.length > 128) return page("Open this link from Chubi.");
+    if (!challenge || !appState || challenge.length > 128 || appState.length > 128) return page("Open this link from Capybara.");
     const state = await signState(env, { p: name, c: challenge, s: appState, t: now });
     const target = new URL(provider.authorize);
     target.searchParams.set("client_id", creds.id);
@@ -92,11 +92,11 @@ export async function handle(request, env, now = Date.now()) {
     const provider = providers[name];
     const creds = provider && credentials(env, name);
     const payload = await readState(env, url.searchParams.get("state"), now);
-    if (!provider || !creds || !payload || payload.p !== name) return page("This sign-in link has expired. Start again from Chubi.");
+    if (!provider || !creds || !payload || payload.p !== name) return page("This sign-in link has expired. Start again from Capybara.");
     const code = url.searchParams.get("code");
     if (!code) return page("Sign-in was cancelled. You can close this tab.");
     const token = await exchange(provider, creds, { code, redirect_uri: `${origin}/callback/${name}`, grant_type: "authorization_code" });
-    if (!token) return page("The service did not accept the sign-in. Try again from Chubi.");
+    if (!token) return page("The service did not accept the sign-in. Try again from Capybara.");
     const handoff = randomToken();
     await env.HANDOFF.put(handoff, JSON.stringify({ token, challenge: payload.c }), { expirationTtl: HANDOFF_SECONDS });
     const back = `${SCHEME}://oauth/${name}?handoff=${encodeURIComponent(handoff)}&state=${encodeURIComponent(payload.s)}`;

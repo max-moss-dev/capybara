@@ -28,15 +28,15 @@ final class CaptureShared: ObservableObject {
     static let shared = CaptureShared()
     private let defaults = UserDefaults.standard
 
-    /// The notch itself (every Chubi window) stays out of the picture. On unless switched off.
-    @Published var hideChubi: Bool { didSet { defaults.set(hideChubi, forKey: "captureHideChubi") } }
+    /// The notch itself (every Capybara window) stays out of the picture. On unless switched off.
+    @Published var hideCapybara: Bool { didSet { defaults.set(hideCapybara, forKey: "captureHideCapybara") } }
     /// The icons on the desktop stay out of the picture.
     @Published var hideDesktopIcons: Bool { didSet { defaults.set(hideDesktopIcons, forKey: "captureHideIcons") } }
     @Published var microphone: Bool { didSet { defaults.set(microphone, forKey: "recorderMicrophone") } }
     @Published var systemAudio: Bool { didSet { defaults.set(systemAudio, forKey: "recorderSystemAudio") } }
 
     private init() {
-        hideChubi = defaults.object(forKey: "captureHideChubi") as? Bool ?? true
+        hideCapybara = defaults.object(forKey: "captureHideCapybara") as? Bool ?? true
         hideDesktopIcons = defaults.bool(forKey: "captureHideIcons")
         microphone = defaults.bool(forKey: "recorderMicrophone")
         systemAudio = defaults.bool(forKey: "recorderSystemAudio")
@@ -100,7 +100,7 @@ struct CapturePlan {
         }
     }
 
-    /// A display without what the user left out: the notch (all Chubi windows) and the desktop's icons.
+    /// A display without what the user left out: the notch (all Capybara windows) and the desktop's icons.
     @MainActor
     private static func displayFilter(_ screen: NSScreen, shared: CaptureShared) async throws -> SCContentFilter {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
@@ -109,7 +109,7 @@ struct CapturePlan {
             throw WindowCapture.CaptureError("This display cannot be captured.")
         }
         var left: [SCWindow] = []
-        if shared.hideChubi {
+        if shared.hideCapybara {
             let own = Bundle.main.bundleIdentifier
             left += content.windows.filter { $0.owningApplication?.bundleIdentifier == own }
         }
@@ -123,7 +123,7 @@ struct CapturePlan {
 
 /// One still frame of a capture, grabbed with a stream that lives for a moment.
 final class StillGrabber: NSObject, SCStreamOutput, @unchecked Sendable {
-    private let queue = DispatchQueue(label: "app.chubi.still")
+    private let queue = DispatchQueue(label: "app.capybara.still")
     private var continuation: CheckedContinuation<CGImage, Error>?
     private let context = CIContext()
 
@@ -265,7 +265,7 @@ struct CapturePage: View {
             }
         }
         optionRow("Hide") {
-            IslandChip(title: "Notch", selected: shared.hideChubi, help: "Leave the notch (all of Chubi) out of the picture") { shared.hideChubi.toggle() }
+            IslandChip(title: "Notch", selected: shared.hideCapybara, help: "Leave the notch (all of Capybara) out of the picture") { shared.hideCapybara.toggle() }
             IslandChip(title: "Desktop icons", selected: shared.hideDesktopIcons, help: "Leave the icons on the desktop out of the picture") { shared.hideDesktopIcons.toggle() }
         }
         if kind == .recording {

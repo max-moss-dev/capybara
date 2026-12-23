@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// The Artifacts app: Claude artifacts to open from the notch. Pinned ones sit on top as icons (and on the launcher),
-/// then what is installed as an app by Claude Desktop, Chubi apps made with Claude, and the artifact links.
+/// then what is installed as an app by Claude Desktop, Capybara apps made with Claude, and the artifact links.
 struct IslandArtifactsApp: View {
     @ObservedObject var service: IslandService
     @ObservedObject var store: AppStore
@@ -62,12 +62,12 @@ struct IslandArtifactsApp: View {
                                         title: app.name, detail: "App from Claude", pinned: false, accent: accent) { open(app.bundle) }
                         }
                     }
-                    let chubi = claudeApps.filter { matches($0.name) }
-                    if !chubi.isEmpty {
-                        section("In Chubi")
-                        ForEach(chubi, id: \.id) { app in
+                    let capybara = claudeApps.filter { matches($0.name) }
+                    if !capybara.isEmpty {
+                        section("In Capybara")
+                        ForEach(capybara, id: \.id) { app in
                             ArtifactRow(icon: ArtifactIcon(title: app.name, id: app.id.uuidString, image: nil, side: 28, symbol: app.icon.isEmpty ? "sparkles" : app.icon),
-                                        title: app.name, detail: "Chubi app made with Claude", pinned: false, accent: accent) {
+                                        title: app.name, detail: "Capybara app made with Claude", pinned: false, accent: accent) {
                                 withAnimation(IslandMotion.swipe) { service.launch(app.id, store: store) }
                             }
                         }
@@ -75,7 +75,7 @@ struct IslandArtifactsApp: View {
                     let saved = artifacts.saved.filter { matches($0.title) }
                     section(artifacts.saved.isEmpty ? "Your artifacts" : "Your artifacts (\(saved.count))")
                     if artifacts.saved.isEmpty {
-                        Text("No links yet. Paste an artifact link with +, or ask Claude to add your artifacts to Chubi.")
+                        Text("No links yet. Paste an artifact link with +, or ask Claude to add your artifacts to Capybara.")
                             .font(.system(size: 11)).foregroundStyle(IslandLamp.cream.opacity(0.5))
                             .fixedSize(horizontal: false, vertical: true).padding(.vertical, 6)
                     }
