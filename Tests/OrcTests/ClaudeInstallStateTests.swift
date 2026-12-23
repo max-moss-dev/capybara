@@ -13,9 +13,6 @@ import Testing
         let added = json(#"{"extensions": {"local.mcpb.capybara.capybara": {}}}"#)
         #expect(ClaudeInstallState.extensionAdded(installations: added))
         #expect(ClaudeInstallState.extensionAdded(installations: nil, folders: ["local.mcpb.capybara.capybara"]))
-        // The old name does not count: Capybara replaced it.
-        let old = json(#"{"extensions": {"local.mcpb.capybara.capybara": {}}}"#)
-        #expect(!ClaudeInstallState.extensionAdded(installations: old))
     }
 
     @Test func readingAHomeFindsTheExtensionAndAnEmptyHomeFindsNone() throws {
