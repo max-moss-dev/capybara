@@ -110,12 +110,19 @@ import Testing
         #expect(IslandContent.key(from: ["id": String(repeating: "a", count: 100)]).count == 60)
     }
 
-    @Test func overviewGrowsWithRowsAndProgress() throws {
+    @Test func overviewIsABentoGrid() throws {
         let plain = try IslandContent(params: ["title": "Done"])
         let moving = try IslandContent(params: ["title": "Song", "progress": 0.3])
         let one = IslandGeometry.overviewHeight([plain])
-        #expect(IslandGeometry.overviewHeight([moving]) == one + IslandGeometry.overviewProgress)
-        #expect(IslandGeometry.overviewHeight([plain, plain]) == one + IslandGeometry.overviewRow + IslandGeometry.overviewSpacing)
+        // Progress is drawn inside its tile.
+        #expect(IslandGeometry.overviewHeight([moving]) == one)
+        // The first takes a whole row, the next two share one, and a fourth starts another.
+        #expect(IslandGeometry.bentoRows([plain, plain, plain, plain]) == [[0], [1, 2], [3]])
+        let two = IslandGeometry.overviewHeight([plain, plain])
+        #expect(two == one + IslandGeometry.bentoTile + IslandGeometry.bentoSpacing)
+        #expect(IslandGeometry.overviewHeight([plain, plain, plain]) == two)
+        var asks = plain
+        asks.level = .attention
         // Nothing to show leaves room for the hero and the way to the apps.
         #expect(IslandGeometry.overviewHeight([]) == IslandGeometry.emptyHeight)
     }

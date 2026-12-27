@@ -94,6 +94,9 @@ struct IslandMirrorApp: View {
             .aspectRatio(16 / 9, contentMode: .fit)
             .background(Color(white: 0.08))
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            // A lamp ring around the picture.
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(IslandLamp.amber.opacity(0.55), lineWidth: 1.5))
+            .shadow(color: IslandLamp.tangerine.opacity(0.35), radius: 12)
             .overlay(alignment: .bottomTrailing) {
                 HStack(spacing: 6) {
                     let cameras = MirrorCamera.cameras

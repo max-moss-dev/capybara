@@ -506,13 +506,7 @@ struct IslandClipboardApp: View {
         }
         .padding(.horizontal, 9).padding(.vertical, 5)
         .frame(minHeight: 38)
-        .background(RoundedRectangle(cornerRadius: 11, style: .continuous)
-            .fill(isNew ? Self.accent.opacity(hovering ? 0.16 : 0.1) : IslandLamp.warm.opacity(hovering ? 0.1 : 0.045)))
-        .overlay {
-            if isNew {
-                RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(Self.accent.opacity(0.28), lineWidth: 0.8)
-            }
-        }
+        .bento(radius: 13, light: isNew ? 0.24 : hovering ? 0.18 : 0.06, from: .leading, lit: isNew)
         .overlay(alignment: .topLeading) {
             if isNew {
                 Circle().fill(Self.accent).frame(width: 7, height: 7)

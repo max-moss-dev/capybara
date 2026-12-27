@@ -215,14 +215,7 @@ private struct IslandSwitchTile: View {
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, minHeight: Self.height)
-            .background {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(item.isOn ? item.colors[1].opacity(hovering ? 0.22 : 0.14) : Color.white.opacity(hovering ? 0.07 : 0.035))
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(item.isOn ? item.colors[0].opacity(0.28) : Color.white.opacity(0.05), lineWidth: 0.8)
-            }
+            .bento(radius: 16, light: item.isOn ? 0.28 : hovering ? 0.14 : 0.04, lit: item.isOn)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

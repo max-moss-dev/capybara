@@ -1,22 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Capybara for 16 and 32 px: a bigger body, one forelock and plain eyes, so the face still reads. -->
+<!-- Capybara for 16 and 32 px: a bigger jelly, so the face still reads. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="sky" x1="0.1" y1="0" x2="0.9" y2="1">
-      <stop offset="0" stop-color="#9180F8"/>
-      <stop offset="1" stop-color="#523CCB"/>
-    </linearGradient>
+    <radialGradient id="night" cx="0.5" cy="0.38" r="0.8">
+      <stop offset="0" stop-color="#8a4314"/>
+      <stop offset="0.55" stop-color="#4a2412"/>
+      <stop offset="1" stop-color="#1e100c"/>
+    </radialGradient>
+    <radialGradient id="lamp">
+      <stop offset="0" stop-color="#ffb04f" stop-opacity="0.7"/>
+      <stop offset="0.6" stop-color="#ff9a3a" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#f58a2c" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#sky)"/>
-  <g fill="#FFF8EF">
-    <path d="M 420 390
-             C 372 262, 440 130, 580 116
-             C 702 106, 800 184, 800 320
-             C 746 258, 672 232, 628 258
-             C 590 282, 586 330, 616 390
-             Z"/>
-    <ellipse cx="512" cy="598" rx="342" ry="282"/>
-  </g>
-  <ellipse cx="388" cy="580" rx="68" ry="92" fill="#2B1D52"/>
-  <ellipse cx="636" cy="580" rx="68" ry="92" fill="#2B1D52"/>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="url(#night)"/>
+  <ellipse cx="512" cy="840" rx="471" ry="84" fill="url(#lamp)"/>
+  <svg x="132" y="190" width="760" height="656" viewBox="120 170 660 570"><defs><linearGradient id="cbm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8f30"/><stop offset="1" stop-color="#ffb255"/></linearGradient><clipPath id="cbmc"><path d="M490 200C575 200 655 225 700 285C742 342 738 410 742 480C745 530 754 560 753 612C752 690 715 716 650 717C560 722 340 722 250 717C175 716 146 690 147 610C148 500 190 400 232 320C262 262 360 200 490 200Z"/></clipPath></defs><path d="M282 300C246 250 262 192 308 190C346 188 366 214 368 250Z" fill="#d9661c"/><path d="M490 200C575 200 655 225 700 285C742 342 738 410 742 480C745 530 754 560 753 612C752 690 715 716 650 717C560 722 340 722 250 717C175 716 146 690 147 610C148 500 190 400 232 320C262 262 360 200 490 200Z" fill="url(#cbm)"/><g clip-path="url(#cbmc)"><path d="M598 256C630 250 668 252 690 266C716 284 728 330 733 372C738 420 732 446 702 454C680 459 640 460 618 454C582 442 566 376 561 318C558 280 566 262 598 256Z" fill="#c85c18" opacity=".75"/></g><ellipse cx="668" cy="318" rx="36" ry="27" fill="#3a2010"/><rect x="376" y="292" width="96" height="42" rx="21" fill="#3a2010"/></svg>
 </svg>

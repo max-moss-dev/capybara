@@ -138,6 +138,8 @@ assemble_bundle() (
   # The browser extension's native messaging host, built by the same `swift build` next to the app's binary.
   local host="$(dirname "$binary")/CapybaraMediaHost"
   if [[ -f "$host" ]]; then cp "$host" "$contents/MacOS/CapybaraMediaHost"; chmod +x "$contents/MacOS/CapybaraMediaHost"; fi
+  # The jelly's poses, drawn by the notch.
+  ditto "$ROOT_DIR/Assets/Character" "$contents/Resources/Character"
   # The unpacked extension, so Settings can show it for "Load unpacked".
   [[ -d "$ROOT_DIR/browser-extension/chromium" ]] && ditto "$ROOT_DIR/browser-extension/chromium" "$contents/Resources/BrowserExtension"
   # The Claude Code plugin also ships with the app for users without a source checkout.

@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import WebKit
 
 /// Where the pointer is, for the hero's eyes. Updated only while a hero is on screen, so nothing redraws otherwise.
 @MainActor
@@ -21,186 +22,178 @@ final class IslandPointer: ObservableObject {
     }
 }
 
-/// The pointer's pull on the hero's pupils.
+/// The pointer's pull on the hero.
 enum MascotGaze {
-    /// How far (points of the 44×34 drawing) a pupil may leave the middle of its eye.
+    /// How far a pointer far away pulls, before the lean's own damping.
     static let reach = CGSize(width: 2.3, height: 2.1)
     /// How far away the pointer turns the eyes about half way.
     static let softness: CGFloat = 70
 
-    /// The pupils' offset for a pointer at `pointer` seen from `eyes`, both in screen coordinates (y upward). The result
+    /// The pull for a pointer at `pointer` seen from `eyes`, both in screen coordinates (y upward). The result
     /// is in view coordinates (y downward).
     static func offset(from eyes: CGPoint, to pointer: CGPoint) -> CGSize {
         let dx = pointer.x - eyes.x, dy = pointer.y - eyes.y
         let distance = hypot(dx, dy)
-        // Smooth through the middle: a pointer crossing the hero moves the eyes across, it never makes them jump from
-        // one side to the other. Far away they reach the eye's edge and stay inside it.
+        // Smooth through the middle: a pointer crossing the hero moves the hero across, it never makes them jump from
+        // one side to the other. Far away it reaches the limit and stays inside it.
         let scale = 1 / (distance + softness)
         return CGSize(width: dx * scale * reach.width, height: -dy * scale * reach.height)
     }
 }
 
-/// A small, round, friendly creature in Claude's terracotta. It watches the pointer, blinks softly now and then, dozes
-/// when the pointer has not moved for a long while, and smiles a little more when it gets attention.
+/// Capybara's jelly from the brand book (`Assets/Character`). It breathes and blinks by itself, leans a little toward the
+/// pointer, shows a paw when it gets attention, dozes when the pointer has not moved for a long while, and puts on
+/// headphones for music.
 struct IslandMascot: View {
-    enum Mood { case calm, happy }
+    enum Mood { case calm, happy, music }
     var mood: Mood = .calm
 
     @ObservedObject private var pointer = IslandPointer.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var frame = CGRect.zero
-    @State private var blinking = false
     @State private var asleep = false
-
-    /// The size the hero is always drawn at; smaller heroes are this picture scaled evenly.
-    private static let drawn = CGSize(width: MascotDrawing.canvas.width * 2, height: MascotDrawing.canvas.height * 2)
+    /// A little act it puts on now and then while nothing happens.
+    @State private var trick: MascotArt.Pose?
+    @State private var hop = false
 
     var body: some View {
-        // The drawing keeps one size and is scaled as a whole: a canvas whose frame animates is stretched on the way,
-        // which squashed the hero and blew up its eyes.
         GeometryReader { proxy in
-            let scale = min(proxy.size.width / Self.drawn.width, proxy.size.height / Self.drawn.height)
-            MascotDrawing(gaze: gaze, closed: blinking || asleep ? 1 : 0, happy: mood == .happy ? 1 : 0, asleep: asleep)
-                .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 1), value: gaze)
-                .animation(.easeInOut(duration: MascotBlink.half), value: blinking)
-                .animation(.easeInOut(duration: 0.45), value: mood)
-                .frame(width: Self.drawn.width, height: Self.drawn.height)
-                .scaleEffect(max(0.01, scale))
-                .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+            // The layout frame holds the body; the glow (and the headphones) spill out around it, so the drawing's
+            // whole canvas is larger than the frame.
+            let scale = min(proxy.size.width / MascotArt.body.width, proxy.size.height / MascotArt.body.height)
+            MascotArt(pose: pose, still: reduceMotion)
+                .frame(width: MascotArt.canvas * scale, height: MascotArt.canvas * scale)
+                .position(x: proxy.size.width / 2 + (MascotArt.canvas / 2 - MascotArt.body.midX) * scale,
+                          y: proxy.size.height / 2 + (MascotArt.canvas / 2 - MascotArt.body.midY) * scale)
         }
-        .aspectRatio(MascotDrawing.canvas.width / MascotDrawing.canvas.height, contentMode: .fit)
+        .aspectRatio(MascotArt.body.width / MascotArt.body.height, contentMode: .fit)
+        .offset(x: gaze.width * 0.5, y: gaze.height * 0.35 - (hop ? 3 : 0))
+        .task { await play() }
+        .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 1), value: gaze)
         .background(ScreenFrameReader { frame = $0 })
         .onAppear { pointer.watch() }
         .onDisappear { pointer.unwatch() }
-        .task { await live() }
-        .accessibilityLabel("Claude's little helper")
+        .task { await doze() }
+        .accessibilityElement()
+        .accessibilityLabel("Capybara")
+    }
+
+    private var pose: MascotArt.Pose {
+        switch mood {
+        case .music: .focus
+        case .happy: .hello
+        case .calm: asleep ? .sleep : trick ?? .idle
+        }
     }
 
     private var gaze: CGSize {
-        guard !frame.isEmpty, !asleep else { return .zero }
+        guard !frame.isEmpty, !asleep, !reduceMotion else { return .zero }
         return MascotGaze.offset(from: CGPoint(x: frame.midX, y: frame.midY), to: pointer.location)
     }
 
-    /// Blinks at uneven, unhurried intervals and falls asleep when nothing has moved for a while.
-    private func live() async {
+    /// Every few seconds at rest: a hop, then push-ups, a splash, a soak, a thought, a wink of pride or a wave.
+    private func play() async {
         guard !reduceMotion else { return }
+        var last: MascotArt.Pose?
         while !Task.isCancelled {
-            try? await Task.sleep(nanoseconds: UInt64(Double.random(in: MascotBlink.pause) * 1_000_000_000))
-            asleep = mood == .calm && Date().timeIntervalSince(pointer.lastMoved) > 90
-            guard !asleep, !Task.isCancelled else { continue }
-            blinking = true
-            try? await Task.sleep(nanoseconds: UInt64(MascotBlink.half * 1_000_000_000))
-            blinking = false
+            try? await Task.sleep(nanoseconds: UInt64(Double.random(in: 5...9) * 1_000_000_000))
+            guard !Task.isCancelled, mood == .calm, !asleep else { continue }
+            let next = MascotArt.Pose.tricks.filter { $0 != last }.randomElement()
+            last = next
+            withAnimation(.spring(response: 0.18, dampingFraction: 0.5)) { hop = true }
+            try? await Task.sleep(nanoseconds: 180_000_000)
+            trick = next
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.45)) { hop = false }
+            try? await Task.sleep(nanoseconds: 4_500_000_000)
+            trick = nil
+        }
+    }
+
+    /// Falls asleep when nothing has moved for a while.
+    private func doze() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            asleep = Date().timeIntervalSince(pointer.lastMoved) > 90
         }
     }
 }
 
-/// How the hero blinks: rarely, once, and gently.
-enum MascotBlink {
-    /// Seconds between blinks.
-    static let pause: ClosedRange<Double> = 5...11
-    /// Seconds the lids take to close, and again to open.
-    static let half: Double = 0.14
-}
-
-/// The hero as vector shapes on a 44×34 canvas.
-struct MascotDrawing: View, Animatable {
-    static let canvas = CGSize(width: 44, height: 34)
-
-    var gaze: CGSize
-    /// 0 open eyes, 1 closed.
-    var closed: CGFloat
-    /// 0 calm, 1 smiling.
-    var happy: CGFloat
-    var asleep = false
-
-    var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<CGFloat, CGFloat>> {
-        get { .init(.init(gaze.width, gaze.height), .init(closed, happy)) }
-        set {
-            gaze = CGSize(width: newValue.first.first, height: newValue.first.second)
-            closed = newValue.second.first
-            happy = newValue.second.second
-        }
+/// The animated SVG poses, all in one transparent page: a change of pose only switches which one shows, with no reload.
+struct MascotArt: NSViewRepresentable {
+    enum Pose: String, CaseIterable {
+        case idle, hello, focus, sleep, push, splash, bath, think, done
+        static let tricks: [Pose] = [.hello, .push, .splash, .bath, .think, .done]
     }
 
-    var body: some View {
-        Canvas { context, size in
-            let scale = min(size.width / Self.canvas.width, size.height / Self.canvas.height)
-            context.translateBy(x: (size.width - Self.canvas.width * scale) / 2, y: (size.height - Self.canvas.height * scale) / 2)
-            context.scaleBy(x: scale, y: scale)
-            draw(&context)
+    /// The side of the square drawing, and the part of it the body and its floor light take up.
+    static let canvas: CGFloat = 800
+    static let body = CGRect(x: 130, y: 180, width: 660, height: 580)
+
+    var pose: Pose
+    var still: Bool
+
+    static func page(in folder: URL?) -> String {
+        let drawings = Pose.allCases.map { pose in
+            let svg = folder.flatMap { try? String(contentsOf: $0.appendingPathComponent("capy-\(pose.rawValue).svg"), encoding: .utf8) }
+            return "<div id=\"\(pose.rawValue)\">\(svg ?? "")</div>"
+        }.joined()
+        return """
+        <!doctype html><meta charset="utf-8"><style>
+        html,body{margin:0;height:100%;overflow:hidden;background:transparent}
+        div{position:absolute;inset:0;display:none}svg{display:block;width:100%;height:100%}
+        div.on{display:block}body.still *{animation:none!important}
+        </style><body>\(drawings)<script>
+        // The animations are stepped by hand, a dozen times a second: left to run at the screen's rate, repainting the
+        // gradients costs about a third of a core for as long as the island is on screen.
+        let timer = 0;
+        function show(pose, still) {
+          for (const d of document.querySelectorAll('div')) d.className = d.id === pose ? 'on' : '';
+          document.body.className = still ? 'still' : '';
+          clearInterval(timer);
+          if (still) return;
+          const moving = document.getAnimations();
+          moving.forEach(a => a.pause());
+          const start = performance.now();
+          timer = setInterval(() => { const t = performance.now() - start; moving.forEach(a => a.currentTime = t); }, 83);
         }
+        </script>
+        """
     }
 
-    private func draw(_ context: inout GraphicsContext) {
-        let top = Color(red: 0.97, green: 0.65, blue: 0.49)
-        let bottom = Color(red: 0.80, green: 0.39, blue: 0.28)
-        let ink = Color(red: 0.16, green: 0.08, blue: 0.06)
-        // The whole creature leans a little toward what it watches.
-        context.translateBy(x: gaze.width * 0.35, y: gaze.height * 0.25)
+    func makeNSView(context: Context) -> Web { Web() }
 
-        // Two little feet.
-        for x in [13.0, 25.0] {
-            context.fill(Path(roundedRect: CGRect(x: x, y: 28.5, width: 6, height: 4.5), cornerRadius: 2.2), with: .color(bottom))
+    func updateNSView(_ view: Web, context: Context) {
+        view.show(pose, still: still)
+    }
+
+    /// Only a picture: clicks and hovers go to the island underneath.
+    final class Web: WKWebView, WKNavigationDelegate {
+        private static let html = MascotArt.page(in: Bundle.main.resourceURL?.appendingPathComponent("Character"))
+        private var script = ""
+        private var loaded = false
+
+        init() {
+            super.init(frame: .zero, configuration: WKWebViewConfiguration())
+            setValue(false, forKey: "drawsBackground")
+            navigationDelegate = self
+            loadHTMLString(Self.html, baseURL: nil)
         }
-        // A sprout on top, like a spark.
-        var sprout = Path()
-        sprout.move(to: CGPoint(x: 22, y: 7))
-        sprout.addQuadCurve(to: CGPoint(x: 25.5 + gaze.width * 0.5, y: 2.2), control: CGPoint(x: 21.5, y: 2.5))
-        context.stroke(sprout, with: .color(top), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-        context.fill(Path(ellipseIn: CGRect(x: 24 + gaze.width * 0.5, y: 0.6, width: 3.6, height: 3.6)), with: .color(top))
-        // The body: a soft dome, wider than tall.
-        var body = Path()
-        body.move(to: CGPoint(x: 6, y: 21))
-        body.addCurve(to: CGPoint(x: 22, y: 5.5), control1: CGPoint(x: 6, y: 11), control2: CGPoint(x: 12.5, y: 5.5))
-        body.addCurve(to: CGPoint(x: 38, y: 21), control1: CGPoint(x: 31.5, y: 5.5), control2: CGPoint(x: 38, y: 11))
-        body.addCurve(to: CGPoint(x: 22, y: 31), control1: CGPoint(x: 38, y: 28.5), control2: CGPoint(x: 32, y: 31))
-        body.addCurve(to: CGPoint(x: 6, y: 21), control1: CGPoint(x: 12, y: 31), control2: CGPoint(x: 6, y: 28.5))
-        body.closeSubpath()
-        context.fill(body, with: .linearGradient(Gradient(colors: [top, bottom]), startPoint: CGPoint(x: 14, y: 5),
-                                                 endPoint: CGPoint(x: 28, y: 31)))
-        // A glint on the forehead.
-        context.fill(Path(ellipseIn: CGRect(x: 11, y: 9, width: 7, height: 3.4)), with: .color(.white.opacity(0.28)))
-        // Cheeks, warmer when happy.
-        for x in [8.8, 30.4] {
-            context.fill(Path(ellipseIn: CGRect(x: x, y: 20.6, width: 4.8, height: 3)),
-                         with: .color(Color(red: 1, green: 0.45, blue: 0.45).opacity(0.28 + 0.18 * happy)))
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("Not used") }
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        func show(_ pose: Pose, still: Bool) {
+            let next = "show('\(pose.rawValue)', \(still))"
+            guard next != script else { return }
+            script = next
+            if loaded { evaluateJavaScript(script) }
         }
-        // Eyes.
-        for x in [16.0, 28.0] {
-            let center = CGPoint(x: x, y: 17)
-            let open = min(1, max(0, 1 - closed))
-            // The lid line fades in as the eye narrows, so a blink has no jump from one shape to the other.
-            let lidded = Double(min(1, max(0, (0.4 - open) / 0.3)))
-            if open > 0.1 {
-                let height = 10.4 * open
-                let white = CGRect(x: center.x - 4.6, y: center.y - height / 2, width: 9.2, height: height)
-                context.fill(Path(ellipseIn: white), with: .color(.white))
-                var eye = context
-                eye.clip(to: Path(ellipseIn: white))
-                let pupil = CGPoint(x: center.x + gaze.width, y: center.y + gaze.height)
-                let r = 2.75
-                eye.fill(Path(ellipseIn: CGRect(x: pupil.x - r, y: pupil.y - r, width: r * 2, height: r * 2)), with: .color(ink))
-                eye.fill(Path(ellipseIn: CGRect(x: pupil.x - r * 0.1, y: pupil.y - r * 0.85, width: r * 0.8, height: r * 0.8)),
-                         with: .color(.white))
-            }
-            if lidded > 0 {
-                var lid = Path()
-                lid.move(to: CGPoint(x: center.x - 3.8, y: center.y))
-                lid.addQuadCurve(to: CGPoint(x: center.x + 3.8, y: center.y), control: CGPoint(x: center.x, y: center.y + 3))
-                context.stroke(lid, with: .color(ink.opacity(lidded)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
-            }
-        }
-        // The mouth: a small smile that widens when happy, a round "o" while asleep.
-        if asleep {
-            context.fill(Path(ellipseIn: CGRect(x: 20.6, y: 23.8, width: 2.8, height: 2.8)), with: .color(ink.opacity(0.7)))
-        } else {
-            var mouth = Path()
-            let warmth = min(1, max(0, happy))
-            let half = 2.4 + 0.5 * warmth
-            mouth.move(to: CGPoint(x: 22 - half, y: 24.2))
-            mouth.addQuadCurve(to: CGPoint(x: 22 + half, y: 24.2), control: CGPoint(x: 22, y: 26.8 + 0.7 * warmth))
-            context.stroke(mouth, with: .color(ink), style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            loaded = true
+            evaluateJavaScript(script)
         }
     }
 }

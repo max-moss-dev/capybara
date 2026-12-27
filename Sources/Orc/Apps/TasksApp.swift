@@ -147,7 +147,7 @@ struct IslandTasksApp: View {
                 }
                 .padding(.horizontal, 12)
                 .frame(height: 36)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(IslandLamp.warm.opacity(writing ? 0.12 : 0.07)))
+                .bento(radius: 14, light: writing ? 0.24 : 0.14, from: .leading, lit: writing)
                 if tasks.saved.tasks.isEmpty {
                     NativeAppNotice(icon: "checklist", colors: [Self.tint, Self.tint], title: "Nothing to do",
                                     detail: "Add a task, press play, and the notch counts its time.")
@@ -216,8 +216,7 @@ private struct IslandTaskRow: View {
         }
         .padding(.horizontal, 10)
         .frame(minHeight: 34)
-        .background(RoundedRectangle(cornerRadius: 11, style: .continuous)
-            .fill(running ? tint.opacity(0.13) : IslandLamp.warm.opacity(hovering ? 0.07 : 0)))
+        .bento(radius: 13, light: running ? 0.24 : hovering ? 0.16 : 0.05, from: .leading, lit: running)
         .onHover { hovering = $0 }
         .animation(IslandLamp.hover, value: hovering)
     }

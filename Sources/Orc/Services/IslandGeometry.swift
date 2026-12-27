@@ -38,15 +38,38 @@ struct IslandGeometry: Equatable {
     static let leadRow: CGFloat = 58
     static let overviewPadding: CGFloat = 6
     static let emptyHeight: CGFloat = 122
+    /// The overview is a bento grid: the first activity, a question and an open panel take a whole row; the rest sit
+    /// two to a row. A tile left alone shares its row with the capybara's clock.
+    static let bentoLead: CGFloat = 80
+    static let bentoTile: CGFloat = 96
+    static let bentoSpacing: CGFloat = 8
+
+    static func bentoRows(_ rows: [IslandContent]) -> [[Int]] {
+        func wide(_ index: Int) -> Bool { index == 0 || rows[index].alarm || rows[index].panelHeight > 0 }
+        var grid: [[Int]] = []
+        var index = 0
+        while index < rows.count {
+            if !wide(index), index + 1 < rows.count, !wide(index + 1) {
+                grid.append([index, index + 1])
+                index += 2
+            } else {
+                grid.append([index])
+                index += 1
+            }
+        }
+        return grid
+    }
+
     static func overviewHeight(_ rows: [IslandContent]) -> CGFloat {
         guard !rows.isEmpty else { return emptyHeight }
-        let list = rows.enumerated().reduce(CGFloat(0)) { total, item in
-            if item.element.alarm { return total + alarmRow + 4 + item.element.panelHeight }
-            let row = item.offset == 0 ? leadRow : overviewRow
-            return total + row + (item.element.hasProgress ? overviewProgress : 0)
-                + item.element.panelHeight
+        let grid = bentoRows(rows)
+        let height = grid.reduce(CGFloat(0)) { total, row in
+            let first = rows[row[0]]
+            if first.alarm { return total + alarmRow + 16 + first.panelHeight }
+            if row[0] == 0 || first.panelHeight > 0 { return total + bentoLead + first.panelHeight }
+            return total + bentoTile
         }
-        return list + overviewSpacing * CGFloat(rows.count - 1) + overviewPadding * 2
+        return height + bentoSpacing * CGFloat(grid.count - 1) + overviewPadding * 2
     }
     /// An alarm or question row: up to two lines of title, three of text and a row of labelled buttons.
     static let alarmRow: CGFloat = 116
@@ -58,6 +81,10 @@ struct IslandGeometry: Equatable {
     /// The widest and tallest the user can drag the open island: past this more room shows nothing more.
     static let maxWidth: CGFloat = 820
     static let maxHeight: CGFloat = 640
+    /// The quick actions under the open island.
+    static let dockSize = CGSize(width: 408, height: 40)
+    static let dockGap: CGFloat = 10
+    static var dockRoom: CGFloat { dockGap + dockSize.height }
     /// Room under every page for the resize grabber.
     static let grabberRoom: CGFloat = 10
     /// Header of a floating open island; with a notch the header is the notch row.
@@ -231,7 +258,7 @@ struct IslandGeometry: Equatable {
     /// The panel that holds the island: everything the island can grow into, with room for its shadow.
     var windowFrame: NSRect {
         let width = min(screenFrame.width, widestWidth + 120)
-        let height = min(screenFrame.height, tallestHeight + topInset + 50)
+        let height = min(screenFrame.height, tallestHeight + topInset + 50 + Self.dockRoom)
         return NSRect(x: (screenFrame.midX + offsetX - width / 2).rounded(), y: screenFrame.maxY - height, width: width, height: height)
     }
 

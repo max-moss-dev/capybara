@@ -159,25 +159,50 @@ struct IslandOverview: View {
     }
 
     private func activityList(_ rows: [IslandService.Activity]) -> some View {
-        VStack(alignment: .leading, spacing: IslandGeometry.overviewSpacing) {
-            ForEach(Array(rows.enumerated()), id: \.element.id) { index, activity in
-                IslandActivityRow(activity: activity, app: store.miniApp(with: activity.appID), service: service,
-                                  store: store, prominent: index == 0)
-                    .overlay(alignment: .bottom) {
-                        // A hairline that starts under the text, not the icon, so the icons read as one column.
-                        if index < rows.count - 1 {
-                            Rectangle().fill(IslandLamp.warm.opacity(0.07)).frame(height: 0.5)
-                                .padding(.leading, 44)
-                                .offset(y: IslandGeometry.overviewSpacing / 2)
-                                .allowsHitTesting(false)
-                        }
+        var contents = service.rowContents(rows)
+        // A panel just opened has no height yet; its tile is wide from the start.
+        for index in rows.indices where service.expandedID == rows[index].id {
+            contents[index].panelHeight = max(1, contents[index].panelHeight)
+        }
+        let grid = IslandGeometry.bentoRows(contents)
+        return VStack(spacing: IslandGeometry.bentoSpacing) {
+            ForEach(Array(grid.enumerated()), id: \.element.first) { line, indices in
+                let lone = indices.count == 1 && indices[0] > 0 && !contents[indices[0]].alarm && contents[indices[0]].panelHeight == 0
+                HStack(spacing: IslandGeometry.bentoSpacing) {
+                    ForEach(indices, id: \.self) { index in
+                        IslandActivityRow(activity: rows[index], app: store.miniApp(with: rows[index].appID), service: service,
+                                          store: store, prominent: index == 0, half: indices.count == 2 || lone)
+                            .id(rows[index].id)
                     }
-                    .modifier(IslandMotion.Stagger(index: index, shown: shown))
+                    if lone { IslandClockWidget() }
+                }
+                .modifier(IslandMotion.Stagger(index: line, shown: shown))
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 14)
         .padding(.vertical, IslandGeometry.overviewPadding)
         .animation(OrcMotion.snappy, value: rows.map(\.id))
+    }
+}
+
+/// The widget beside a lone tile: the time and the day under the lamp, the capybara keeping it company.
+struct IslandClockWidget: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 20)) { context in
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(context.date, style: .time).font(IslandLamp.title(22)).monospacedDigit().foregroundStyle(IslandLamp.cream)
+                    Text(context.date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
+                        .font(.system(size: 11)).foregroundStyle(IslandLamp.cream.opacity(0.6)).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                IslandMascot(mood: .calm).frame(width: 52, height: 46)
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity)
+            .frame(height: IslandGeometry.bentoTile)
+            .bento(light: 0.38, from: .bottomTrailing)
+        }
     }
 }
 
@@ -224,6 +249,8 @@ struct IslandActivityRow: View {
     @ObservedObject var service: IslandService
     @ObservedObject var store: AppStore
     var prominent = false
+    /// Two to a row: a square-ish widget instead of a wide line.
+    var half = false
     @State private var hovering = false
 
     var body: some View {
@@ -233,11 +260,90 @@ struct IslandActivityRow: View {
                     alarmBody
                     panel
                 }
+                .padding(.vertical, 6)
+                .padding(.horizontal, 12)
+            } else if half {
+                tileBody
             } else {
-                rowBody
+                rowBody.padding(.horizontal, 12)
             }
         }
-        .padding(.horizontal, 2)
+        .frame(maxWidth: .infinity)
+        .bento(light: activity.waits ? 0.34 : (prominent ? 0.24 : 0.12), from: prominent ? .topLeading : .top, lit: hovering)
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .animation(IslandLamp.hover, value: hovering)
+    }
+
+    /// A half-width widget: the mark and the buttons on top, what it is and its figure below.
+    private var tileBody: some View {
+        let content = activity.content
+        let tint = Color(islandHex: content.displayTint) ?? IslandLamp.cream
+        let detail = content.subtitle ?? app?.name ?? ""
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 2) {
+                leading(content, tint: tint)
+                Spacer(minLength: 4)
+                actionButtons(content)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(content.title.isEmpty ? app?.name ?? "" : content.title)
+                    .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(IslandLamp.cream).lineLimit(1)
+                Spacer(minLength: 4)
+                trailingValue(content, tint: tint, size: 13)
+            }
+            Text(detail).font(.system(size: 11)).foregroundStyle(IslandLamp.cream.opacity(0.55)).lineLimit(1)
+        }
+        .padding(10)
+        .frame(height: IslandGeometry.bentoTile, alignment: .top)
+        .overlay(alignment: .bottom) { progressBar(content, tint: tint).padding(.horizontal, 14).padding(.bottom, 4) }
+        .contentShape(Rectangle())
+        .onTapGesture { tapped() }
+    }
+
+    @ViewBuilder private func trailingValue(_ content: IslandContent, tint: Color, size: CGFloat) -> some View {
+        if content.style == .media {
+            IslandEqualizer(playing: content.playing ?? true, tint: IslandArtworkStore.shared.tint(for: content))
+        } else {
+            IslandLiveText(content: content) { text in
+                Text(text)
+                    .font(IslandLamp.title(size, .medium)).monospacedDigit()
+                    .foregroundStyle(activity.waits ? tint : IslandLamp.cream.opacity(0.86))
+                    .lineLimit(1).fixedSize()
+            }
+        }
+    }
+
+    private func actionButtons(_ content: IslandContent) -> some View {
+        HStack(spacing: 2) {
+            ForEach(content.actions, id: \.id) { action in
+                IslandRowButton(icon: action.icon, title: action.title) {
+                    service.sendAction(action, to: activity.appID, key: activity.key, store: store)
+                }
+            }
+            if opensPanel {
+                disclosure
+            } else if activity.waits {
+                IslandRowButton(icon: "xmark", title: "Dismiss", small: true) {
+                    withAnimation(OrcMotion.snappy) { service.dismiss(activity) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func progressBar(_ content: IslandContent, tint: Color) -> some View {
+        if content.hasProgress {
+            IslandLiveProgress(content: content) { progress in
+                GeometryReader { proxy in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(IslandLamp.warm.opacity(0.12))
+                        Capsule().fill(content.style == .media ? IslandLamp.amber : tint).frame(width: max(2, proxy.size.width * progress))
+                    }
+                }
+                .animation(.linear(duration: 1), value: progress)
+            }
+            .frame(height: 2.5)
+        }
     }
 
     /// A session's row opens a panel in place; any other row opens where it happens.
@@ -320,55 +426,15 @@ struct IslandActivityRow: View {
                 }
                 .layoutPriority(1)
                 Spacer(minLength: 4)
-                if content.style == .media {
-                    IslandEqualizer(playing: content.playing ?? true, tint: IslandArtworkStore.shared.tint(for: content))
-                } else {
-                    IslandLiveText(content: content) { text in
-                        Text(text)
-                            .font(IslandLamp.title(prominent ? 16 : 12.5, .medium)).monospacedDigit()
-                            .foregroundStyle(activity.waits ? tint : IslandLamp.cream.opacity(0.86))
-                            .lineLimit(1).fixedSize()
-                    }
-                }
-                HStack(spacing: 2) {
-                    ForEach(content.actions, id: \.id) { action in
-                        IslandRowButton(icon: action.icon, title: action.title) {
-                            service.sendAction(action, to: activity.appID, key: activity.key, store: store)
-                        }
-                    }
-                    if opensPanel {
-                        disclosure
-                    } else if activity.waits {
-                        IslandRowButton(icon: "xmark", title: "Dismiss", small: true) {
-                            withAnimation(OrcMotion.snappy) { service.dismiss(activity) }
-                        }
-                    }
-                }
+                trailingValue(content, tint: tint, size: prominent ? 18 : 12.5)
+                actionButtons(content)
             }
-            .frame(height: prominent ? IslandGeometry.leadRow : IslandGeometry.overviewRow)
+            .frame(height: IslandGeometry.bentoLead)
+            .overlay(alignment: .bottom) { progressBar(content, tint: tint).padding(.bottom, 6) }
             .contentShape(Rectangle())
             .onTapGesture { tapped() }
             panel
-            if content.hasProgress {
-                IslandLiveProgress(content: content) { progress in
-                    GeometryReader { proxy in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(IslandLamp.warm.opacity(0.12))
-                            Capsule().fill(content.style == .media ? IslandLamp.warm.opacity(0.8) : tint).frame(width: max(2, proxy.size.width * progress))
-                        }
-                    }
-                    .animation(.linear(duration: 1), value: progress)
-                }
-                .frame(height: 2)
-                .padding(.leading, prominent ? 50 : 42)
-                .padding(.bottom, IslandGeometry.overviewProgress - 2)
-            }
         }
-        // A soft highlight under the pointer says the row can be clicked (it opens its panel or the app's page).
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(IslandLamp.warm.opacity(hovering ? 0.07 : 0)).padding(.horizontal, -8))
-        .contentShape(Rectangle())
-        .onHover { hovering = $0 }
-        .animation(IslandLamp.hover, value: hovering)
     }
 
     /// A session's row opens its panel, whatever its state; anything else opens where it happens.

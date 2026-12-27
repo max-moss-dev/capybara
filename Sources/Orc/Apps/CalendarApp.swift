@@ -141,7 +141,7 @@ struct IslandCalendarApp: View {
     @State private var day = Calendar.current.startOfDay(for: Date())
     @State private var month = Date()
 
-    private static let colors = [Color(red: 1.0, green: 0.55, blue: 0.50), Color(red: 0.90, green: 0.28, blue: 0.30)]
+    private static let colors = [IslandLamp.amber, IslandLamp.tangerine]
     private var calendar: Calendar { .current }
 
     var body: some View {
@@ -149,7 +149,7 @@ struct IslandCalendarApp: View {
             switch feed.access {
             case .granted:
                 HStack(alignment: .top, spacing: 16) {
-                    grid.frame(width: 210)
+                    grid.frame(width: 210).padding(.horizontal, 8).padding(.vertical, 4).bento(radius: 16, light: 0.18)
                     agenda
                 }
             case .unknown:
@@ -264,7 +264,7 @@ struct IslandCalendarApp: View {
             }
         }
         .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(IslandLamp.warm.opacity(0.06)))
+        .bento(radius: 12, light: 0.1, from: .leading)
         .opacity(over ? 0.5 : 1)
     }
 

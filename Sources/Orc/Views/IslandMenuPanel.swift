@@ -14,6 +14,11 @@ final class IslandMenuPanel {
         shared.present(IslandAppMenu.items(for: appID, store: store), at: NSEvent.mouseLocation)
     }
 
+    /// The menu a click on a running app's tile opens.
+    static func showRunning(appID: UUID, store: AppStore = .shared) {
+        shared.present(IslandAppMenu.running(appID, store: store), at: NSEvent.mouseLocation)
+    }
+
     var isShown: Bool { panel != nil }
 
     /// Whether the point is on the open menu: a click there is not a click away from the island.
@@ -103,9 +108,6 @@ private struct IslandMenuView: View {
         .frame(width: 138)
         .background {
             shape.fill(Color(white: 0.05))
-                .overlay(shape.fill(LinearGradient(stops: [.init(color: .clear, location: 0.55),
-                                                           .init(color: IslandLamp.ember.opacity(0.18), location: 1)],
-                                                   startPoint: .top, endPoint: .bottom)))
                 .overlay(shape.strokeBorder(Color.white.opacity(0.1), lineWidth: 0.8))
         }
         .shadow(color: .black.opacity(0.5), radius: 12, y: 5)

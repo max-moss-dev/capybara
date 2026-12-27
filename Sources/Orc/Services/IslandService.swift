@@ -1513,6 +1513,17 @@ final class IslandService: ObservableObject {
         return (ears.right - ears.left) / 2
     }
 
+    /// The quick actions show under the open island, except over its settings.
+    var showsQuickDock: Bool { isOpen && !showingSettings }
+
+    /// The quick actions' frame on screen, with the gap above them so the pointer can cross it; nil when they are away.
+    func dockRect(in store: AppStore) -> NSRect? {
+        guard showsQuickDock, phase(in: store) == .open else { return nil }
+        let island = islandRect(in: store)
+        return NSRect(x: island.midX - IslandGeometry.dockSize.width / 2, y: island.minY - IslandGeometry.dockRoom,
+                      width: IslandGeometry.dockSize.width, height: IslandGeometry.dockRoom)
+    }
+
     /// The island on screen, for the pointer.
     func islandRect(in store: AppStore) -> NSRect {
         geometry.screenRect(for: size(in: store)).offsetBy(dx: centerShift(in: store), dy: 0)
@@ -1840,7 +1851,8 @@ extension IslandService {
         guard isOpen || previewing else {
             return NSRect(x: rect.minX - 4, y: rect.minY - 4, width: rect.width + 8, height: top - rect.minY + 6)
         }
-        let side = IslandGeometry.keepOpenMargin, below = IslandGeometry.keepOpenMarginBelow
+        let side = IslandGeometry.keepOpenMargin
+        let below = IslandGeometry.keepOpenMarginBelow + (showsQuickDock ? IslandGeometry.dockRoom : 0)
         return NSRect(x: rect.minX - side, y: rect.minY - below, width: rect.width + side * 2, height: top - rect.minY + below + 2)
     }
 
@@ -1851,7 +1863,7 @@ extension IslandService {
     }
 
     func capturesPointer(at point: NSPoint, in store: AppStore) -> Bool {
-        !isRevealing && pointerHitRect(in: store).contains(point)
+        !isRevealing && (pointerHitRect(in: store).contains(point) || dockRect(in: store)?.contains(point) == true)
     }
 
     /// A pin on an island that is no longer open means nothing.
@@ -2444,7 +2456,7 @@ final class IslandController {
         // Hovering, hover effects and the pointer only work in the key window, so the open island takes key status (the
         // app in front stays in front). Moving away gives the keyboard back.
         // Not while its menu is open over it: a menu that lost the keyboard would spend the press on getting it back.
-        if service.pointerHitRect(in: store).contains(point) && hasContent && service.isOpen && !IslandMenuPanel.shared.isShown {
+        if service.capturesPointer(at: point, in: store) && hasContent && service.isOpen && !IslandMenuPanel.shared.isShown {
             takeFocus()
         }
         if inside && hasContent && !service.isOpen {
@@ -2503,7 +2515,8 @@ final class IslandController {
     private func outsideClick(store: AppStore) {
         guard let panel, service.isOpen, !menuOpen, service.closesOnOutsideClick, !service.resizing else { return }
         guard !IslandMenuPanel.shared.contains(NSEvent.mouseLocation) else { return }
-        guard !service.islandRect(in: store).insetBy(dx: -2, dy: -2).contains(NSEvent.mouseLocation) else { return }
+        guard !service.islandRect(in: store).insetBy(dx: -2, dy: -2).contains(NSEvent.mouseLocation),
+              service.dockRect(in: store)?.contains(NSEvent.mouseLocation) != true else { return }
         pendingToggle?.cancel()
         pendingToggle = nil
         withAnimation(IslandMotion.close) { service.setOpen(false, store: store) }

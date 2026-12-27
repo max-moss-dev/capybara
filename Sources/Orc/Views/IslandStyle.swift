@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The warm glow of everything media in the island: the pad, a hovered thumbnail.
 enum IslandMediaStyle {
-    static let accent = Color(hue: 0.085, saturation: 0.42, brightness: 1)
+    static let accent = Color(red: 1, green: 0.706, blue: 0.4) // brand book Amber, #FFB466
 }
 
 /// The island's "lamp" palette, after Orc. The island stays black (it has to melt into the camera notch, in light and dark mode
@@ -18,7 +18,14 @@ enum IslandLamp {
     /// The lamp itself: glows, the empty states' marks.
     static let glow = IslandMediaStyle.accent
     /// The bottom of the open island, a dark amber the black fades into.
-    static let ember = Color(red: 0.2, green: 0.12, blue: 0.05)
+    static let ember = Color(red: 0.34, green: 0.17, blue: 0.06)
+    /// The brand book's warm orange: amber #FFB466, tangerine #FF8A2B and the light's centre #FFDB8E.
+    static let amber = Color(red: 1, green: 0.706, blue: 0.4)
+    static let tangerine = Color(red: 1, green: 0.541, blue: 0.169)
+    static let halo = Color(red: 1, green: 0.859, blue: 0.557)
+    /// A bento tile and the card inside one: neutral charcoal. The brand's warm darks read as brown on screen.
+    static let tile = Color(white: 0.075)
+    static let card = Color(white: 0.11)
     /// Dark text on a cream or amber fill.
     static let ink = Color(red: 0.13, green: 0.09, blue: 0.05)
     /// Hover and press feedback.
@@ -26,6 +33,32 @@ enum IslandLamp {
     /// Titles and figures use the rounded system face: softer, friendlier digits.
     static func title(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> Font {
         .system(size: size, weight: weight, design: .rounded)
+    }
+}
+
+/// A bento tile of the island: a charcoal card; a lit one gets an amber edge and a small pool of lamp light.
+struct IslandBento: ViewModifier {
+    var radius: CGFloat = 18
+    /// How strong the lamp over the tile is (0 for none), and where it hangs.
+    var light: Double = 0.16
+    var from: UnitPoint = .top
+    var lit = false
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content
+            .background {
+                shape.fill(LinearGradient(colors: [IslandLamp.card, IslandLamp.tile], startPoint: .top, endPoint: .bottom))
+                    .overlay(shape.fill(RadialGradient(colors: [IslandLamp.tangerine.opacity(lit ? min(0.4, light * 1.4) : light * 0.25), .clear],
+                                                       center: from, startRadius: 0, endRadius: 110)))
+                    .overlay(shape.strokeBorder(lit ? IslandLamp.amber.opacity(0.85) : Color.white.opacity(0.09), lineWidth: lit ? 1 : 0.7))
+            }
+    }
+}
+
+extension View {
+    func bento(radius: CGFloat = 18, light: Double = 0.16, from: UnitPoint = .top, lit: Bool = false) -> some View {
+        modifier(IslandBento(radius: radius, light: light, from: from, lit: lit))
     }
 }
 
@@ -542,7 +575,7 @@ struct IslandFlightCard: View {
 }
 
 /// A faint, slow light that breathes out from under the bare notch while the pointer rests on it and nothing runs.
-/// The black notch covers its middle, so only a soft rim shows around the edge. Cool and quiet: it must not draw the eye.
+/// The black notch covers its middle, so only a soft rim shows around the edge. Warm and quiet, like a night light.
 struct IslandIdleGlow: View {
     let active: Bool
 
@@ -551,11 +584,11 @@ struct IslandIdleGlow: View {
             let t = timeline.date.timeIntervalSinceReferenceDate
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(LinearGradient(
-                    colors: [Color(red: 0.62, green: 0.70, blue: 0.86), Color(red: 0.74, green: 0.68, blue: 0.90)],
+                    colors: [IslandLamp.halo, IslandLamp.tangerine],
                     startPoint: UnitPoint(x: 0.5 + 0.35 * cos(t * 0.7), y: 0), endPoint: UnitPoint(x: 0.5 - 0.35 * cos(t * 0.7), y: 1)))
                 .blur(radius: 9)
                 .offset(y: 3)
-                .opacity(active ? 0.26 + 0.06 * sin(t * 1.3) : 0)
+                .opacity(active ? 0.55 + 0.1 * sin(t * 1.3) : 0)
                 .scaleEffect(active ? 1 : 0.85, anchor: .top)
                 .animation(.easeInOut(duration: 0.5), value: active)
         }

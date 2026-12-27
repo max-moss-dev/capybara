@@ -384,10 +384,7 @@ private struct CaptureModeTile: View {
             }
             .foregroundStyle(selected ? Color.white : IslandLamp.cream.opacity(hovering ? 0.95 : 0.7))
             .frame(maxWidth: .infinity).frame(height: 62)
-            .background(RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .fill(selected ? tint.opacity(0.55) : hovering ? tint.opacity(0.25) : IslandLamp.warm.opacity(0.07)))
-            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .strokeBorder(selected ? tint.opacity(0.9) : Color.clear, lineWidth: 1))
+            .bento(radius: 15, light: selected ? 0.42 : hovering ? 0.28 : 0.1, lit: selected)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

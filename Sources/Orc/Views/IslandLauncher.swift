@@ -34,7 +34,11 @@ struct IslandLauncher: View {
                         IslandLauncherTile(app: app, running: running.contains(app.id),
                                            badge: app.nativeApp == .clipboard ? clipboard.unseenCount : 0,
                                            unavailable: app.nativeApp == .tryOn && !codex.isInstalled ? CodexService.unavailableHelp : nil) {
-                            withAnimation(IslandMotion.swipe) { service.launch(app.id, store: store) }
+                            if running.contains(app.id) {
+                                IslandMenuPanel.showRunning(appID: app.id, store: store)
+                            } else {
+                                withAnimation(IslandMotion.swipe) { service.launch(app.id, store: store) }
+                            }
                         }
                         .islandMenu(appID: app.id, store: store)
                     }
@@ -187,7 +191,7 @@ struct IslandLauncherTile: View {
 
                 // The title stays put: only its brightness changes under the pointer, with no spring.
                 Text(app.name).font(.system(size: 10.5, weight: running ? .semibold : .medium))
-                    .foregroundStyle(.white.opacity(hovering ? 1 : running ? 0.95 : 0.5)).lineLimit(1)
+                    .foregroundStyle(IslandLamp.cream.opacity(hovering || running ? 1 : 0.72)).lineLimit(1)
                     .animation(nil, value: hovering)
                 if notReady {
                     Text("Not ready").font(.system(size: 8.5, weight: .semibold)).foregroundStyle(IslandLamp.glow.opacity(0.85))
@@ -196,15 +200,9 @@ struct IslandLauncherTile: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: IslandGeometry.launcherTile)
-            // A running app stands on a plate of its own colour; one that is not running is only its quiet mark.
-            .background {
-                if running {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(glyph.colors[0].opacity(hovering ? 0.22 : 0.14))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(glyph.colors[0].opacity(0.32), lineWidth: 0.8))
-                }
-            }
-            .opacity(unavailable != nil ? 0.3 : running || hovering ? 1 : 0.72)
+            // Every app has its bento tile; a running one has the lamp lit over it.
+            .bento(radius: 16, light: running ? 0.45 : (hovering ? 0.28 : 0.08), lit: running)
+            .opacity(unavailable != nil ? 0.35 : 1)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

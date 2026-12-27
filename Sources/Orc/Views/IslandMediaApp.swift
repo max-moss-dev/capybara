@@ -184,7 +184,7 @@ struct IslandMediaApp: View {
 
     private func message(_ text: String, action: String?, perform: @escaping () -> Void) -> some View {
         VStack(spacing: 8) {
-            IslandMascot(mood: .calm).frame(width: 48, height: 37)
+            IslandMascot(mood: .music).frame(width: 56, height: 49).padding(.top, 8)
             Text(text).font(IslandLamp.title(13, .medium)).foregroundStyle(IslandLamp.cream.opacity(0.7))
             Text("Music, videos and podcasts from any app show here.")
                 .font(.system(size: 11)).foregroundStyle(IslandLamp.cream.opacity(0.42))

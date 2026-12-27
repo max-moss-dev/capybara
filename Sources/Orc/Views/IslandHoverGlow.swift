@@ -11,8 +11,6 @@ struct IslandHoverGlow: View {
     /// would also take over the island's change of size, and the light would run ahead of it.
     @State private var shown = IslandHoverLight.zero
 
-    private static let coolWhite = Color(red: 0.78, green: 0.88, blue: 1)
-
     var body: some View {
         GeometryReader { proxy in
             let width = max(1, proxy.size.width)
@@ -20,15 +18,15 @@ struct IslandHoverGlow: View {
             let focus = UnitPoint(x: (shape.flare + shown.anchor.x * (width - shape.flare * 2)) / width, y: shown.anchor.y)
             ZStack {
                 // A continuous halo stays around the whole visible perimeter, even with no nearby pointer.
-                shape.stroke(Self.coolWhite.opacity(0.23), lineWidth: 7).blur(radius: 6.5)
-                shape.stroke(Color.white.opacity(0.30), lineWidth: 1.5).blur(radius: 0.9)
+                shape.stroke(IslandLamp.tangerine.opacity(0.55), lineWidth: 9).blur(radius: 9)
+                shape.stroke(IslandLamp.amber.opacity(0.7), lineWidth: 1.5).blur(radius: 0.9)
                 // A thicker, brighter section of that same contour blends into the uniform halo; no detached spot.
-                shape.stroke(RadialGradient(colors: [Self.coolWhite.opacity(0.30), .clear], center: focus, startRadius: 0, endRadius: 55),
+                shape.stroke(RadialGradient(colors: [IslandLamp.amber.opacity(0.6), .clear], center: focus, startRadius: 0, endRadius: 55),
                              lineWidth: 13)
                     .blur(radius: 5.5)
                     .opacity(shown.intensity)
-                shape.stroke(RadialGradient(stops: [.init(color: .white.opacity(0.44), location: 0),
-                                                    .init(color: Self.coolWhite.opacity(0.18), location: 0.42),
+                shape.stroke(RadialGradient(stops: [.init(color: IslandLamp.halo.opacity(0.9), location: 0),
+                                                    .init(color: IslandLamp.amber.opacity(0.45), location: 0.42),
                                                     .init(color: .clear, location: 1)],
                                             center: focus, startRadius: 0, endRadius: 55), lineWidth: 2.4)
                     .blur(radius: 0.8)

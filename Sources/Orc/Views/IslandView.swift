@@ -147,6 +147,11 @@ struct IslandView: View {
                     .offset(x: shift)
                     .transition(.opacity)
             }
+            if phase == .open, !hidden, service.showsQuickDock {
+                IslandQuickDock(store: store, service: service)
+                    .offset(x: shift, y: size.height + IslandGeometry.dockGap)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
             // Always here, so that its bar grows out with the island instead of appearing where the island will end.
             IslandResizeHandles(store: store, service: service, open: phase == .open)
                 .frame(width: size.width, height: size.height)
@@ -173,7 +178,7 @@ struct IslandView: View {
             .onEnded { _ in IslandController.shared.endResize() }
     }
 
-    /// The black shape with its shadows. Open, the black warms into a faint ember toward the bottom edge.
+    /// The black shape with its shadows. Open, it stays black, with a lamp-orange light along the bottom edge only.
     private var islandBody: some View {
         // A few points above the screen's edge under a notch, so a fractional pixel row at the very top never shows
         // what is behind it as a thin line.
@@ -182,22 +187,29 @@ struct IslandView: View {
             .fill(Color.black)
             .frame(width: size.width + IslandGeometry.flare * 2, height: size.height + overshoot)
             .overlay {
+                // A shallow, bright light: orange spread thinly over black turns brown, so it stays close to the edge.
                 outline
-                    .fill(LinearGradient(stops: [.init(color: .clear, location: 0.45),
-                                                 .init(color: IslandLamp.ember.opacity(0.55), location: 1)],
+                    .fill(LinearGradient(stops: [.init(color: .clear, location: 0),
+                                                 .init(color: IslandLamp.tangerine.opacity(0.55), location: 1)],
                                          startPoint: .top, endPoint: .bottom))
+                    .mask(alignment: .bottom) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 14)
+                    }
+                    .overlay(alignment: .bottom) {
+                        Capsule().fill(IslandLamp.halo).frame(width: size.width * 0.5, height: 1.5).blur(radius: 1)
+                    }
                     .opacity(phase == .open ? 1 : 0)
                     .allowsHitTesting(false)
             }
             .overlay {
                 // A floating island has an edge of its own: a hairline keeps it apart from dark windows behind it.
                 if geometry.floating {
-                    outline.stroke(Color.white.opacity(phase == .idle || phase == .compact ? 0.10 : 0.12), lineWidth: 0.5)
+                    outline.stroke(IslandLamp.amber.opacity(phase == .idle || phase == .compact ? 0.35 : 0.3), lineWidth: 0.7)
                         .allowsHitTesting(false)
                 }
             }
             .shadow(color: .black.opacity(lifted ? 0.45 : 0), radius: lifted ? 14 : 0, y: lifted ? 6 : 0)
-            .shadow(color: IslandLamp.glow.opacity(phase == .open ? 0.09 : 0), radius: 26, y: 10)
+            .shadow(color: IslandLamp.amber.opacity(phase == .open || phase == .banner ? 0.55 : 0), radius: 20, y: 5)
             // A carried file warms the pad: a soft glow that grows as it comes closer, brightest when armed.
             .shadow(color: IslandMediaStyle.accent.opacity(padGlow), radius: 10 + 14 * padReach, y: 4)
             .overlay { if service.hasAlarm { IslandAlarmGlow(shape: outline) } }
@@ -344,17 +356,6 @@ struct IslandView: View {
             }
 
             HStack(spacing: 3) {
-                // One click each: the crosshair at once, or the choice of what to record.
-                if !settings {
-                    IslandHeaderButton(title: "Screenshot", icon: "camera.viewfinder") {
-                        service.quickScreenshot(store: store)
-                    }
-                    IslandHeaderButton(title: recorder.recording ? "Stop recording" : "Record",
-                                       icon: recorder.recording ? "stop.fill" : "record.circle",
-                                       kind: recorder.recording ? .close : .plain) {
-                        service.quickRecord(store: store)
-                    }
-                }
                 // The settings hold the island by themselves, so they show no pin.
                 if !settings {
                     IslandHeaderButton(title: service.pinned ? "Unpin" : "Pin open",
@@ -624,5 +625,24 @@ struct IslandRunningStrip: View {
         .help(name)
         .accessibilityLabel(name)
         .accessibilityAddTraits(selected ? .isSelected : [])
+        // A click on an app's icon puts the way to close it on the icon.
+        .overlay(alignment: .topTrailing) {
+            if selected, let id = page.appID {
+                Button {
+                    withAnimation(IslandMotion.swipe) { service.closeApp(id, store: store) }
+                } label: {
+                    Image(systemName: "xmark").font(.system(size: 7, weight: .heavy)).foregroundStyle(IslandLamp.ink)
+                        .frame(width: 13, height: 13)
+                        .background(Circle().fill(IslandLamp.amber))
+                        .contentShape(Circle().inset(by: -3))
+                }
+                .buttonStyle(.plain)
+                .focusable(false)
+                .offset(x: 4, y: -4)
+                .help("Close \(name)")
+                .accessibilityLabel("Close \(name)")
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
     }
 }

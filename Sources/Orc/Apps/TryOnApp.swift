@@ -232,7 +232,7 @@ struct IslandTryOnApp: View {
             }
         }
         .frame(maxWidth: .infinity).frame(height: heroHeight)
-        .background(corner.fill(Color.black.opacity(0.3)))
+        .bento(radius: 18, light: 0.22, from: .bottom)
         .clipShape(corner)
         .overlay(corner.strokeBorder(hot ? accent : Color.white.opacity(0.1), lineWidth: hot ? 2 : 1))
         .shadow(color: .black.opacity(0.35), radius: 10, y: 5)

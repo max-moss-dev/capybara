@@ -239,8 +239,8 @@ struct IslandClaudeApp: View {
             .focusable(false)
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(ClaudeLook.tint.opacity(0.13)))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(ClaudeLook.soft.opacity(0.22), lineWidth: 0.7))
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(IslandLamp.card))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(IslandLamp.amber.opacity(0.7), lineWidth: 0.8))
     }
 
     // MARK: Tokens
@@ -305,7 +305,8 @@ struct IslandClaudeApp: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12).padding(.vertical, 9)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(accent ? ClaudeLook.tint.opacity(0.14) : IslandLamp.warm.opacity(0.06)))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .fill(LinearGradient(colors: [accent ? IslandLamp.tangerine.opacity(0.35) : IslandLamp.card, IslandLamp.card], startPoint: .top, endPoint: .bottom)))
         .accessibilityElement(children: .combine)
     }
 
@@ -377,7 +378,7 @@ private struct ClaudeSessionRow: View {
             }
             .padding(.vertical, 5)
             .padding(.horizontal, 6)
-            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(IslandLamp.warm.opacity(hovering ? 0.08 : 0)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(hovering ? 0.08 : 0)))
             .contentShape(Rectangle())
         }
         .padding(.horizontal, -6)

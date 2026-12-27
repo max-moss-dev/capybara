@@ -250,7 +250,7 @@ struct IslandShelfTile: View {
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(hovering ? IslandLamp.glow.opacity(0.8) : IslandLamp.warm.opacity(0.08), lineWidth: hovering ? 1.5 : 0.5)
+                .strokeBorder(hovering ? IslandLamp.glow.opacity(0.8) : IslandLamp.amber.opacity(0.22), lineWidth: hovering ? 1.5 : 0.8)
         )
         .shadow(color: IslandMediaStyle.accent.opacity(hovering && !lifted ? 0.38 : 0), radius: 10)
         .scaleEffect(pressed ? 0.94 : 1)

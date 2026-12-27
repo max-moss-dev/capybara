@@ -237,7 +237,7 @@ struct ArtifactRow: View {
                     .foregroundStyle(IslandLamp.cream.opacity(hovering ? 0.8 : 0.25))
             }
             .padding(.horizontal, 8).padding(.vertical, 5)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(IslandLamp.warm.opacity(hovering ? 0.12 : 0.04)))
+            .bento(radius: 13, light: hovering ? 0.2 : 0.07, from: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain).focusable(false)
